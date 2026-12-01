@@ -33,6 +33,39 @@ const BOARD_THEMES = [
   { id: 'royal_marble', name: 'Royal Marble', desc: 'Ceremonial Ivory & Slate', light: '#f8f9fa', dark: '#343a40' },
 ]
 
+interface SavedUserSettings {
+  selectedPortrait?: string
+  honorificTitle?: string
+  playerBio?: string
+  homeFlag?: string
+  discordTag?: string
+  twitchUrl?: string
+  twitterHandle?: string
+  boardTheme?: string
+  pieceCarving?: string
+  uiHue?: string
+  contrastDepth?: number
+  sfxLibrary?: string
+  checkAlarm?: boolean
+  lowClockChime?: boolean
+  autoQueen?: boolean
+  preMoves?: boolean
+  highlightLegal?: boolean
+  clickConfirmation?: boolean
+  notifFriendReq?: boolean
+  notifMatchInvite?: boolean
+  notifSound?: boolean
+}
+
+function loadSavedSettings(): SavedUserSettings {
+  try {
+    const saved = localStorage.getItem('rc_user_settings')
+    return saved ? (JSON.parse(saved) as SavedUserSettings) : {}
+  } catch {
+    return {}
+  }
+}
+
 export const SettingsPage: FC = () => {
   const { user, isAuthenticated } = useAuthStore()
   const { settingsTab = 'profile' } = useNavigationStore()
@@ -40,42 +73,44 @@ export const SettingsPage: FC = () => {
   const audioSettings = useAudioSettings()
 
   const fileInputRef = useRef<HTMLInputElement>(null)
+  const toastTimerRef = useRef<number | null>(null)
+  const [savedInitial] = useState<SavedUserSettings>(() => loadSavedSettings())
 
   // Form states
-  const [selectedPortrait, setSelectedPortrait] = useState('grand_admiral')
+  const [selectedPortrait, setSelectedPortrait] = useState(savedInitial.selectedPortrait || 'grand_admiral')
   const [avatarImage, setAvatarImage] = useState<string>(() => {
     return user?.avatar || localStorage.getItem('rc_user_avatar') || '/admiral-avatar.png'
   })
-  const [displayName, setDisplayName] = useState(user?.nickname || user?.username || 'Prajwal')
-  const [honorificTitle, setHonorificTitle] = useState('Grandmaster II')
+  const [displayName, setDisplayName] = useState(user?.nickname || user?.username || 'Player')
+  const [honorificTitle, setHonorificTitle] = useState(savedInitial.honorificTitle || 'Grandmaster II')
   const [playerBio, setPlayerBio] = useState(
-    'Chess tactician • Royale Mode enthusiast • Playing tactical chess games.'
+    savedInitial.playerBio || 'Chess tactician • Royale Mode enthusiast • Playing tactical chess games.'
   )
-  const [homeFlag, setHomeFlag] = useState('IN India')
+  const [homeFlag, setHomeFlag] = useState(savedInitial.homeFlag || 'IN India')
   const [flagshipSkin] = useState('Golden Crown Crest')
-  const [discordTag, setDiscordTag] = useState('Prajwal#9941')
-  const [twitchUrl, setTwitchUrl] = useState('twitch.tv/prajwal_chess')
-  const [twitterHandle, setTwitterHandle] = useState('@PrajwalNaval')
+  const [discordTag, setDiscordTag] = useState(savedInitial.discordTag || '')
+  const [twitchUrl, setTwitchUrl] = useState(savedInitial.twitchUrl || '')
+  const [twitterHandle, setTwitterHandle] = useState(savedInitial.twitterHandle || '')
 
   // Theme states
-  const [boardTheme, setBoardTheme] = useState('sunken_galleon')
-  const [pieceCarving, setPieceCarving] = useState('nautical')
-  const [uiHue, setUiHue] = useState('gold')
-  const [contrastDepth, setContrastDepth] = useState(92)
+  const [boardTheme, setBoardTheme] = useState(savedInitial.boardTheme || 'sunken_galleon')
+  const [pieceCarving, setPieceCarving] = useState(savedInitial.pieceCarving || 'nautical')
+  const [uiHue, setUiHue] = useState(savedInitial.uiHue || 'gold')
+  const [contrastDepth, setContrastDepth] = useState(savedInitial.contrastDepth ?? 92)
 
   // Audio states
   const [masterVol, setMasterVol] = useState(Math.round(audioSettings.masterVolume * 100))
   const [ambientVol, setAmbientVol] = useState(Math.round(audioSettings.ambientVolume * 100))
   const [sfxVol, setSfxVol] = useState(Math.round(audioSettings.sfxVolume * 100))
-  const [sfxLibrary, setSfxLibrary] = useState('classic_wood')
-  const [checkAlarm, setCheckAlarm] = useState(true)
-  const [lowClockChime, setLowClockChime] = useState(true)
+  const [sfxLibrary, setSfxLibrary] = useState(savedInitial.sfxLibrary || 'classic_wood')
+  const [checkAlarm, setCheckAlarm] = useState(savedInitial.checkAlarm ?? true)
+  const [lowClockChime, setLowClockChime] = useState(savedInitial.lowClockChime ?? true)
 
   // Gameplay states
-  const [autoQueen, setAutoQueen] = useState(false)
-  const [preMoves, setPreMoves] = useState(true)
-  const [highlightLegal, setHighlightLegal] = useState(true)
-  const [clickConfirmation, setClickConfirmation] = useState(false)
+  const [autoQueen, setAutoQueen] = useState(savedInitial.autoQueen ?? false)
+  const [preMoves, setPreMoves] = useState(savedInitial.preMoves ?? true)
+  const [highlightLegal, setHighlightLegal] = useState(savedInitial.highlightLegal ?? true)
+  const [clickConfirmation, setClickConfirmation] = useState(savedInitial.clickConfirmation ?? false)
 
   // Account states
   const [steamLinked, setSteamLinked] = useState(true)
@@ -83,12 +118,24 @@ export const SettingsPage: FC = () => {
   const [googleLinked, setGoogleLinked] = useState(false)
 
   // Notifications states
-  const [notifFriendReq, setNotifFriendReq] = useState(true)
-  const [notifMatchInvite, setNotifMatchInvite] = useState(true)
-  const [notifSound, setNotifSound] = useState(true)
+  const [notifFriendReq, setNotifFriendReq] = useState(savedInitial.notifFriendReq ?? true)
+  const [notifMatchInvite, setNotifMatchInvite] = useState(savedInitial.notifMatchInvite ?? true)
+  const [notifSound, setNotifSound] = useState(savedInitial.notifSound ?? true)
 
   // Feedback toast
   const [toastMsg, setToastMsg] = useState<string | null>(null)
+
+  const showToast = (msg: string, duration = 3500) => {
+    setToastMsg(msg)
+    if (toastTimerRef.current) window.clearTimeout(toastTimerRef.current)
+    toastTimerRef.current = window.setTimeout(() => setToastMsg(null), duration)
+  }
+
+  useEffect(() => {
+    return () => {
+      if (toastTimerRef.current) window.clearTimeout(toastTimerRef.current)
+    }
+  }, [])
 
   // Trigger file selection for profile picture upload
   const handleTriggerUpload = () => {
@@ -101,8 +148,7 @@ export const SettingsPage: FC = () => {
     if (!file) return
 
     if (file.size > 4 * 1024 * 1024) {
-      setToastMsg('Image exceeds 4MB limit.')
-      setTimeout(() => setToastMsg(null), 3000)
+      showToast('Image exceeds 4MB limit.', 3000)
       return
     }
 
@@ -138,8 +184,7 @@ export const SettingsPage: FC = () => {
           const compressedDataUrl = canvas.toDataURL('image/jpeg', 0.85)
           setAvatarImage(compressedDataUrl)
           setSelectedPortrait('custom')
-          setToastMsg('Custom profile picture uploaded! Click Save to apply.')
-          setTimeout(() => setToastMsg(null), 3500)
+          showToast('Custom profile picture uploaded! Click Save to apply.')
         }
       }
       img.src = dataUrl
@@ -152,29 +197,6 @@ export const SettingsPage: FC = () => {
     setSelectedPortrait(p.id)
     setAvatarImage(p.image)
   }
-
-  // Load persisted values on mount
-  useEffect(() => {
-    try {
-      const saved = localStorage.getItem('rc_user_settings')
-      if (saved) {
-        const parsed = JSON.parse(saved)
-        if (parsed.boardTheme) setBoardTheme(parsed.boardTheme)
-        if (parsed.pieceCarving) setPieceCarving(parsed.pieceCarving)
-        if (parsed.uiHue) setUiHue(parsed.uiHue)
-        if (parsed.contrastDepth !== undefined) setContrastDepth(parsed.contrastDepth)
-        if (parsed.sfxVol !== undefined) setSfxVol(parsed.sfxVol)
-        if (parsed.autoQueen !== undefined) setAutoQueen(parsed.autoQueen)
-        if (parsed.preMoves !== undefined) setPreMoves(parsed.preMoves)
-        if (parsed.highlightLegal !== undefined) setHighlightLegal(parsed.highlightLegal)
-        if (parsed.clickConfirmation !== undefined) setClickConfirmation(parsed.clickConfirmation)
-        if (parsed.checkAlarm !== undefined) setCheckAlarm(parsed.checkAlarm)
-        if (parsed.lowClockChime !== undefined) setLowClockChime(parsed.lowClockChime)
-      }
-    } catch {
-      // ignore
-    }
-  }, [])
 
   // Handle saving changes
   const handleSaveChanges = async () => {
@@ -230,24 +252,21 @@ export const SettingsPage: FC = () => {
         })
       }
 
-      setToastMsg('Settings saved successfully!')
-      setTimeout(() => setToastMsg(null), 3500)
+      showToast('Settings saved successfully!')
     } catch {
-      setToastMsg('Failed to save settings.')
-      setTimeout(() => setToastMsg(null), 3500)
+      showToast('Failed to save settings.')
     }
   }
 
   // Handle discarding changes
   const handleDiscard = () => {
     audioEngine.playButtonClick()
-    setDisplayName(user?.nickname || user?.username || 'Prajwal')
+    setDisplayName(user?.nickname || user?.username || 'Player')
     setAvatarImage(user?.avatar || localStorage.getItem('rc_user_avatar') || '/admiral-avatar.png')
     setMasterVol(Math.round(audioSettings.masterVolume * 100))
     setAmbientVol(Math.round(audioSettings.ambientVolume * 100))
     setSfxVol(Math.round(audioSettings.sfxVolume * 100))
-    setToastMsg('Changes reverted.')
-    setTimeout(() => setToastMsg(null), 2500)
+    showToast('Changes reverted.', 2500)
   }
 
   const handleTabChange = (tab: SettingsTab) => {
@@ -255,7 +274,16 @@ export const SettingsPage: FC = () => {
     navigationStore.openSettingsPage(tab)
   }
 
-  const coins = user?.persistent_coins ?? (isAuthenticated ? 100 : 4280)
+  const coins = user?.persistent_coins ?? 0
+  const currentElo = user?.royale_rating || user?.normal_rating || user?.rating_elo || 0
+  const nextTier = Math.max(500, Math.ceil((currentElo + 1) / 500) * 500)
+  const tierProgress = Math.min(100, Math.round(((currentElo % 500) / 500) * 100))
+  const rankTierName =
+    currentElo >= 2000 ? 'Grandmaster'
+    : currentElo >= 1500 ? 'Master'
+    : currentElo >= 1000 ? 'Expert'
+    : currentElo >= 500 ? 'Tactician'
+    : 'Challenger'
 
   return (
     <div className="rc-settings-screen">
@@ -456,15 +484,17 @@ export const SettingsPage: FC = () => {
               <div className="rc-arb-rank-row">
                 <div className="rc-arb-rank-icon">♛</div>
                 <div>
-                  <h4 className="rc-arb-rank-name">Grand Master II</h4>
-                  <span className="rc-arb-rank-sub">ELO: 1,940 • Top 1.2%</span>
+                  <h4 className="rc-arb-rank-name">{rankTierName}</h4>
+                  <span className="rc-arb-rank-sub">
+                    ELO: {currentElo.toLocaleString()} {user?.global_rank ? `• #${user.global_rank}` : ''}
+                  </span>
                 </div>
               </div>
 
               <div className="rc-arb-progress-track">
-                <div className="rc-arb-progress-fill" style={{ width: '74%' }} />
+                <div className="rc-arb-progress-fill" style={{ width: `${tierProgress}%` }} />
               </div>
-              <span className="rc-arb-tier-next">60 ELO to reach next tier</span>
+              <span className="rc-arb-tier-next">{Math.max(0, nextTier - currentElo)} ELO to reach {nextTier}</span>
             </div>
           </aside>
 

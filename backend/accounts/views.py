@@ -1,3 +1,4 @@
+import re
 from rest_framework import status
 from rest_framework.views import APIView
 from rest_framework.response import Response
@@ -14,6 +15,25 @@ from .serializers import (
     PlayerSearchSerializer,
     FriendRequestSerializer,
 )
+
+MAX_AVATAR_DATA_URL_LENGTH = 300_000
+SAFE_LOCAL_AVATAR_RE = re.compile(r'^/[a-zA-Z0-9._-]+(?:/[a-zA-Z0-9._-]+)*$')
+SAFE_PRESET_AVATAR_RE = re.compile(r'^[a-zA-Z0-9_-]{1,64}$')
+SAFE_DATA_URL_RE = re.compile(r'^data:image/(?:jpeg|jpg|png|webp|gif);base64,[A-Za-z0-9+/=]+$')
+SAFE_HTTP_URL_RE = re.compile(r'^https?://[^\s<>"\']{1,500}$')
+
+
+def is_valid_avatar(value: str) -> bool:
+    if value == '':
+        return True
+    if len(value) > MAX_AVATAR_DATA_URL_LENGTH:
+        return False
+    return bool(
+        SAFE_DATA_URL_RE.match(value)
+        or SAFE_LOCAL_AVATAR_RE.match(value)
+        or SAFE_PRESET_AVATAR_RE.match(value)
+        or SAFE_HTTP_URL_RE.match(value)
+    )
 
 
 def get_or_create_profile(user):
@@ -73,11 +93,12 @@ class LoginView(APIView):
             )
 
         token, _ = Token.objects.get_or_create(user=user)
-        profile_serializer = PlayerProfileSerializer(get_or_create_profile(user))
+        profile = get_or_create_profile(user)
+        profile_serializer = PlayerProfileSerializer(profile)
         return Response({
             'token': token.key,
             'user': profile_serializer.data,
-            'message': f'Welcome aboard, Captain {user.profile.nickname or user.username}!'
+            'message': f'Welcome back, {profile.nickname or user.username}!'
         })
 
 
@@ -107,9 +128,21 @@ class ProfileView(APIView):
         avatar = request.data.get('avatar')
 
         if nickname is not None:
-            profile.nickname = str(nickname).strip()
+            cleaned_nickname = str(nickname).strip()
+            if len(cleaned_nickname) > 50:
+                return Response(
+                    {'error': 'Nickname must be 50 characters or fewer.'},
+                    status=status.HTTP_400_BAD_REQUEST,
+                )
+            profile.nickname = cleaned_nickname
         if avatar is not None:
-            profile.avatar = str(avatar).strip()
+            cleaned_avatar = str(avatar).strip()
+            if not is_valid_avatar(cleaned_avatar):
+                return Response(
+                    {'error': 'Invalid or oversized avatar image.'},
+                    status=status.HTTP_400_BAD_REQUEST,
+                )
+            profile.avatar = cleaned_avatar
 
         profile.save()
         serializer = PlayerProfileSerializer(profile)
@@ -174,27 +207,31 @@ class FriendListView(APIView):
     def get(self, request):
         user = request.user
 
-        # 1. Accepted friend requests
+        # 1. Accepted friend requests (active accounts only)
         accepted_reqs = FriendRequest.objects.filter(
             Q(sender=user) | Q(receiver=user),
-            status='accepted'
+            status='accepted',
+            sender__is_active=True,
+            receiver__is_active=True,
         ).select_related('sender__profile', 'receiver__profile')
 
         friend_profiles = []
         for req in accepted_reqs:
             friend_user = req.receiver if req.sender == user else req.sender
-            friend_profiles.append(PlayerProfileSerializer(friend_user.profile).data)
+            friend_profiles.append(PlayerProfileSerializer(get_or_create_profile(friend_user)).data)
 
         # 2. Received pending requests
         received_reqs = FriendRequest.objects.filter(
             receiver=user,
-            status='pending'
+            status='pending',
+            sender__is_active=True,
         ).select_related('sender__profile')
 
         # 3. Sent pending requests
         sent_reqs = FriendRequest.objects.filter(
             sender=user,
-            status='pending'
+            status='pending',
+            receiver__is_active=True,
         ).select_related('receiver__profile')
 
         return Response({
@@ -289,7 +326,7 @@ class FriendshipStatusView(APIView):
             return Response({'status': 'self'})
 
         try:
-            target_user = User.objects.get(username__iexact=target_username)
+            target_user = User.objects.get(username__iexact=target_username, is_active=True)
         except User.DoesNotExist:
             return Response({'status': 'none'})
 

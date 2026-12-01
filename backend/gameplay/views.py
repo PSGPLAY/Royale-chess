@@ -7,6 +7,8 @@ from rest_framework.response import Response
 from rest_framework.permissions import AllowAny, IsAuthenticated
 from django.shortcuts import get_object_or_404
 from django.conf import settings
+from django.db import transaction
+from django.db.models import Q
 from django.utils import timezone
 from channels.layers import get_channel_layer
 from asgiref.sync import async_to_sync
@@ -65,56 +67,67 @@ class MatchmakeView(APIView):
         guest_name = serializer.validated_data.get('guest_name', '').strip()
         user = request.user if request.user.is_authenticated else None
 
-        # 1. Clean up stale waiting matches (older than 2 minutes) so ghost rooms never block matching
+        # 1. Clean up stale waiting matches and lock an open room atomically
         stale_threshold = timezone.now() - timedelta(minutes=2)
-        Match.objects.filter(status='waiting', created_at__lt=stale_threshold).update(status='abandoned')
+        matched = None
+        p1_role = None
+        p2_role = None
+        matched_data = None
+        matched_seat_token = None
 
-        # 2. Look for open matches waiting in this mode
-        waiting_matches = Match.objects.filter(mode=mode, status='waiting').order_by('created_at')
+        with transaction.atomic():
+            Match.objects.filter(status='waiting', created_at__lt=stale_threshold).update(status='abandoned')
 
-        # In production, prevent user from matching themselves; in DEBUG mode, allow matching for multi-device testing
-        if not settings.DEBUG:
-            if user:
-                waiting_matches = waiting_matches.exclude(white_player=user)
-            elif guest_name:
-                waiting_matches = waiting_matches.exclude(white_guest_name=guest_name)
+            waiting_matches = Match.objects.select_for_update(skip_locked=True).filter(
+                mode=mode, status='waiting'
+            ).order_by('created_at')
 
-        matched = waiting_matches.first()
+            # In production, prevent user from matching themselves; in DEBUG mode, allow matching for multi-device testing
+            if not settings.DEBUG:
+                if user:
+                    waiting_matches = waiting_matches.exclude(white_player=user)
+                elif guest_name:
+                    waiting_matches = waiting_matches.exclude(white_guest_name=guest_name)
 
-        if matched:
-            # Player 1 is the player who created the waiting room
-            p1_user = matched.white_player
-            p1_guest = matched.white_guest_name
+            matched = waiting_matches.first()
 
-            # Player 2 is the player joining now
-            p2_user = user
-            p2_guest = guest_name or f"Guest_{random.randint(1000, 9999)}"
+            if matched:
+                # Player 1 is the player who created the waiting room
+                p1_user = matched.white_player
+                p1_guest = matched.white_guest_name
 
-            # 50/50 Random pick for who gets White ('w') and Black ('b')
-            p1_gets_white = random.choice([True, False])
+                # Player 2 is the player joining now
+                p2_user = user
+                p2_guest = guest_name or f"Guest_{random.randint(1000, 9999)}"
 
-            if p1_gets_white:
-                matched.white_player = p1_user
-                matched.white_guest_name = p1_guest
-                matched.black_player = p2_user
-                matched.black_guest_name = p2_guest
-                p1_role = 'w'
-                p2_role = 'b'
-            else:
-                # Keep credentials attached to their original player as colors swap.
-                matched.white_access_token, matched.black_access_token = matched.black_access_token, matched.white_access_token
-                matched.white_player = p2_user
-                matched.white_guest_name = p2_guest
-                matched.black_player = p1_user
-                matched.black_guest_name = p1_guest
-                p1_role = 'b'
-                p2_role = 'w'
+                # 50/50 Random pick for who gets White ('w') and Black ('b')
+                p1_gets_white = random.choice([True, False])
 
-            matched.status = 'active'
-            matched.clock_started_at = timezone.now()
-            matched.save()
+                if p1_gets_white:
+                    matched.white_player = p1_user
+                    matched.white_guest_name = p1_guest
+                    matched.black_player = p2_user
+                    matched.black_guest_name = p2_guest
+                    p1_role = 'w'
+                    p2_role = 'b'
+                else:
+                    # Keep credentials attached to their original player as colors swap.
+                    matched.white_access_token, matched.black_access_token = matched.black_access_token, matched.white_access_token
+                    matched.white_player = p2_user
+                    matched.white_guest_name = p2_guest
+                    matched.black_player = p1_user
+                    matched.black_guest_name = p1_guest
+                    p1_role = 'b'
+                    p2_role = 'w'
 
-            # Broadcast to waiting player via Channels WebSocket
+                matched.status = 'active'
+                matched.clock_started_at = timezone.now()
+                matched.save()
+                matched_data = MatchSerializer(matched).data
+                matched_seat_token = matched.black_access_token if p2_role == 'b' else matched.white_access_token
+
+        if matched and matched_data is not None:
+            # Broadcast to waiting player via Channels WebSocket after transaction commit
             channel_layer = get_channel_layer()
             if channel_layer:
                 async_to_sync(channel_layer.group_send)(
@@ -123,15 +136,15 @@ class MatchmakeView(APIView):
                         'type': 'match_start',
                         'creator_role': p1_role,
                         'joiner_role': p2_role,
-                        'match': MatchSerializer(matched).data,
+                        'match': matched_data,
                     }
                 )
 
             return Response({
                 'status': 'connected',
                 'role': p2_role,
-                'match': MatchSerializer(matched).data,
-                'seat_token': matched.black_access_token if p2_role == 'b' else matched.white_access_token,
+                'match': matched_data,
+                'seat_token': matched_seat_token,
                 'message': 'Connected to opponent!',
             }, status=status.HTTP_200_OK)
 
@@ -169,11 +182,12 @@ class CancelMatchmakingView(MatchSeatAPIView):
     permission_classes = [AllowAny]
 
     def post(self, request, match_id):
-        match = get_object_or_404(Match, id=match_id)
-        if match.status == 'waiting':
-            match.status = 'abandoned'
-            match.save()
-            return Response({'message': 'Matchmaking cancelled.'})
+        with transaction.atomic():
+            match = get_object_or_404(Match.objects.select_for_update(), id=match_id)
+            if match.status == 'waiting':
+                match.status = 'abandoned'
+                match.save()
+                return Response({'message': 'Matchmaking cancelled.'})
         return Response({'message': 'Match is not in waiting state.'}, status=status.HTTP_400_BAD_REQUEST)
 
 
@@ -231,33 +245,28 @@ class CheckMatchClockView(MatchSeatAPIView):
     permission_classes = [AllowAny]
 
     def post(self, request, match_id):
-        match = get_object_or_404(Match, id=match_id)
         from .services.chess_rules import check_match_clock
-        was_active = match.status == 'active'
-        check_match_clock(match)
-        if was_active and match.status != 'active':
+        with transaction.atomic():
+            match = get_object_or_404(Match.objects.select_for_update(), id=match_id)
+            was_active = match.status == 'active'
+            check_match_clock(match)
+            match_data = MatchSerializer(match).data
+            ended_now = was_active and match.status != 'active'
+
+        if ended_now:
             channel_layer = get_channel_layer()
             if channel_layer:
                 async_to_sync(channel_layer.group_send)(
-                    f"match_{match.id}",
-                    {'type': 'match_update', 'event': 'clock', 'match': MatchSerializer(match).data},
+                    f"match_{match_id}",
+                    {'type': 'match_update', 'event': 'clock', 'match': match_data},
                 )
-        return Response(MatchSerializer(match).data)
+        return Response(match_data)
 
 
 class SubmitMoveView(MatchSeatAPIView):
     permission_classes = [AllowAny]
 
     def post(self, request, match_id):
-        match = get_object_or_404(Match, id=match_id)
-        if request.match_seat_role != match.turn:
-            return Response({'error': 'It is not your turn.'}, status=status.HTTP_403_FORBIDDEN)
-        if match.status != 'active':
-            return Response(
-                {'error': f'Match is already {match.status}.'},
-                status=status.HTTP_400_BAD_REQUEST,
-            )
-
         if not hasattr(request.data, 'get'):
             return Response({'error': 'Expected a JSON object.'}, status=status.HTTP_400_BAD_REQUEST)
         from_square = request.data.get('from')
@@ -270,33 +279,43 @@ class SubmitMoveView(MatchSeatAPIView):
                 status=status.HTTP_400_BAD_REQUEST,
             )
 
-        success, msg, details = execute_server_move(
-            match, from_square, to_square, promotion
-        )
-        if not success:
-            return Response({'error': msg}, status=status.HTTP_400_BAD_REQUEST)
+        with transaction.atomic():
+            match = get_object_or_404(Match.objects.select_for_update(), id=match_id)
+            if request.match_seat_role != match.turn:
+                return Response({'error': 'It is not your turn.'}, status=status.HTTP_403_FORBIDDEN)
+            if match.status != 'active':
+                return Response(
+                    {'error': f'Match is already {match.status}.'},
+                    status=status.HTTP_400_BAD_REQUEST,
+                )
 
-        # Record action in match moves
-        MatchMove.objects.create(
-            match=match,
-            move_number=match.move_count,
-            player='w' if match.turn == 'b' else 'b', # player who just moved
-            action_type=details['action_type'],
-            piece_type=details['piece_type'],
-            from_square=details['from_square'],
-            to_square=details['to_square'],
-            san=details.get('san', ''),
-            description=details['description'],
-            fen_after=match.fen,
-        )
+            success, msg, details = execute_server_move(
+                match, from_square, to_square, promotion
+            )
+            if not success:
+                return Response({'error': msg}, status=status.HTTP_400_BAD_REQUEST)
 
-        match_data = MatchSerializer(match).data
+            # Record action in match moves
+            MatchMove.objects.create(
+                match=match,
+                move_number=match.move_count,
+                player='w' if match.turn == 'b' else 'b', # player who just moved
+                action_type=details['action_type'],
+                piece_type=details['piece_type'],
+                from_square=details['from_square'],
+                to_square=details['to_square'],
+                san=details.get('san', ''),
+                description=details['description'],
+                fen_after=match.fen,
+            )
+
+            match_data = MatchSerializer(match).data
 
         # Broadcast move via WebSocket
         channel_layer = get_channel_layer()
         if channel_layer:
             async_to_sync(channel_layer.group_send)(
-                f"match_{match.id}",
+                f"match_{match_id}",
                 {
                     'type': 'match_update',
                     'event': 'move',
@@ -316,13 +335,6 @@ class DeployPieceView(MatchSeatAPIView):
     permission_classes = [AllowAny]
 
     def post(self, request, match_id):
-        match = get_object_or_404(Match, id=match_id)
-        if match.status != 'active':
-            return Response(
-                {'error': f'Match is already {match.status}.'},
-                status=status.HTTP_400_BAD_REQUEST,
-            )
-
         if not hasattr(request.data, 'get'):
             return Response({'error': 'Expected a JSON object.'}, status=status.HTTP_400_BAD_REQUEST)
         player = request.match_seat_role
@@ -335,30 +347,38 @@ class DeployPieceView(MatchSeatAPIView):
                 status=status.HTTP_400_BAD_REQUEST,
             )
 
-        success, msg, details = execute_server_deploy(
-            match, player, piece_type, square
-        )
-        if not success:
-            return Response({'error': msg}, status=status.HTTP_400_BAD_REQUEST)
+        with transaction.atomic():
+            match = get_object_or_404(Match.objects.select_for_update(), id=match_id)
+            if match.status != 'active':
+                return Response(
+                    {'error': f'Match is already {match.status}.'},
+                    status=status.HTTP_400_BAD_REQUEST,
+                )
 
-        MatchMove.objects.create(
-            match=match,
-            move_number=match.move_count,
-            player=player,
-            action_type='deploy',
-            piece_type=details['piece_type'],
-            to_square=details['to_square'],
-            description=details['description'],
-            fen_after=match.fen,
-        )
+            success, msg, details = execute_server_deploy(
+                match, player, piece_type, square
+            )
+            if not success:
+                return Response({'error': msg}, status=status.HTTP_400_BAD_REQUEST)
 
-        match_data = MatchSerializer(match).data
+            MatchMove.objects.create(
+                match=match,
+                move_number=match.move_count,
+                player=player,
+                action_type='deploy',
+                piece_type=details['piece_type'],
+                to_square=details['to_square'],
+                description=details['description'],
+                fen_after=match.fen,
+            )
+
+            match_data = MatchSerializer(match).data
 
         # Broadcast deployment via WebSocket
         channel_layer = get_channel_layer()
         if channel_layer:
             async_to_sync(channel_layer.group_send)(
-                f"match_{match.id}",
+                f"match_{match_id}",
                 {
                     'type': 'match_update',
                     'event': 'deploy',
@@ -378,37 +398,39 @@ class RerollShopView(MatchSeatAPIView):
     permission_classes = [AllowAny]
 
     def post(self, request, match_id):
-        match = get_object_or_404(Match, id=match_id)
-        if match.status != 'active':
-            return Response(
-                {'error': f'Match is already {match.status}.'},
-                status=status.HTTP_400_BAD_REQUEST,
-            )
-
         if not hasattr(request.data, 'get'):
             return Response({'error': 'Expected a JSON object.'}, status=status.HTTP_400_BAD_REQUEST)
         player = request.match_seat_role
-        success, msg, details = execute_server_reroll(match, player)
-        if not success:
-            return Response({'error': msg}, status=status.HTTP_400_BAD_REQUEST)
 
-        MatchMove.objects.create(
-            match=match,
-            move_number=match.move_count,
-            player=player,
-            action_type='reroll',
-            to_square='--',
-            description=details['description'],
-            fen_after=match.fen,
-        )
+        with transaction.atomic():
+            match = get_object_or_404(Match.objects.select_for_update(), id=match_id)
+            if match.status != 'active':
+                return Response(
+                    {'error': f'Match is already {match.status}.'},
+                    status=status.HTTP_400_BAD_REQUEST,
+                )
 
-        match_data = MatchSerializer(match).data
+            success, msg, details = execute_server_reroll(match, player)
+            if not success:
+                return Response({'error': msg}, status=status.HTTP_400_BAD_REQUEST)
+
+            MatchMove.objects.create(
+                match=match,
+                move_number=match.move_count,
+                player=player,
+                action_type='reroll',
+                to_square='--',
+                description=details['description'],
+                fen_after=match.fen,
+            )
+
+            match_data = MatchSerializer(match).data
 
         # Broadcast reroll via WebSocket
         channel_layer = get_channel_layer()
         if channel_layer:
             async_to_sync(channel_layer.group_send)(
-                f"match_{match.id}",
+                f"match_{match_id}",
                 {
                     'type': 'match_update',
                     'event': 'reroll',
@@ -428,7 +450,6 @@ class ResignMatchView(MatchSeatAPIView):
     permission_classes = [AllowAny]
 
     def post(self, request, match_id):
-        match = get_object_or_404(Match, id=match_id)
         if not hasattr(request.data, 'get'):
             return Response({'error': 'Expected a JSON object.'}, status=status.HTTP_400_BAD_REQUEST)
         player = request.match_seat_role
@@ -436,16 +457,28 @@ class ResignMatchView(MatchSeatAPIView):
         if player not in ('w', 'b'):
             return Response({'error': 'Player color ("w" or "b") is required.'}, status=status.HTTP_400_BAD_REQUEST)
 
-        success, msg, details = execute_server_resign(match, player)
-        if not success:
-            return Response({'error': msg}, status=status.HTTP_400_BAD_REQUEST)
+        with transaction.atomic():
+            match = get_object_or_404(Match.objects.select_for_update(), id=match_id)
+            success, msg, details = execute_server_resign(match, player)
+            if not success:
+                return Response({'error': msg}, status=status.HTTP_400_BAD_REQUEST)
 
-        match_data = MatchSerializer(match).data
+            MatchMove.objects.create(
+                match=match,
+                move_number=match.move_count,
+                player=player,
+                action_type='resign',
+                to_square='--',
+                description=details['description'],
+                fen_after=match.fen,
+            )
+
+            match_data = MatchSerializer(match).data
 
         channel_layer = get_channel_layer()
         if channel_layer:
             async_to_sync(channel_layer.group_send)(
-                f"match_{match.id}",
+                f"match_{match_id}",
                 {
                     'type': 'match_update',
                     'event': 'resign',
@@ -467,10 +500,11 @@ class UserMatchesView(APIView):
 
     def get(self, request):
         user = request.user
-        matches = Match.objects.filter(
-            white_player=user
-        ) | Match.objects.filter(
-            black_player=user
+        matches = (
+            Match.objects.filter(Q(white_player=user) | Q(black_player=user), status='completed')
+            .select_related('white_player__profile', 'black_player__profile')
+            .prefetch_related('moves')
+            .order_by('-updated_at')[:25]
         )
-        serializer = MatchSerializer(matches[:25], many=True)
+        serializer = MatchSerializer(matches, many=True)
         return Response(serializer.data)

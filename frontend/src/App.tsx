@@ -17,30 +17,59 @@ const FriendRequestNotifier: FC = () => {
   const { isAuthenticated } = useAuthStore()
   const [toast, setToast] = useState<string | null>(null)
   const prevCountRef = useRef<number>(0)
+  const toastTimerRef = useRef<number | null>(null)
 
   useEffect(() => {
-    if (!isAuthenticated) return
+    if (!isAuthenticated) {
+      prevCountRef.current = 0
+      return
+    }
+
+    let cancelled = false
 
     // Seed the initial count so we only toast on *new* requests
     api.getFriends()
-      .then((data) => { prevCountRef.current = data.received_requests.length })
+      .then((data) => {
+        if (!cancelled) prevCountRef.current = data.received_requests.length
+      })
       .catch(() => {})
 
-    const interval = setInterval(() => {
+    const interval = window.setInterval(() => {
       api.getFriends()
         .then((data) => {
+          if (cancelled) return
           const newCount = data.received_requests.length
           if (newCount > prevCountRef.current) {
-            const delta = newCount - prevCountRef.current
-            setToast(`📨 You have ${delta} new friend request${delta > 1 ? 's' : ''}!`)
-            setTimeout(() => setToast(null), 7000)
+            let notifEnabled = true
+            try {
+              const saved = localStorage.getItem('rc_user_settings')
+              if (saved) {
+                const parsed = JSON.parse(saved) as Record<string, unknown>
+                if (parsed.notifFriendReq === false) notifEnabled = false
+              }
+            } catch {
+              // ignore
+            }
+            if (notifEnabled) {
+              const delta = newCount - prevCountRef.current
+              setToast(`📨 You have ${delta} new friend request${delta > 1 ? 's' : ''}!`)
+              if (toastTimerRef.current) window.clearTimeout(toastTimerRef.current)
+              toastTimerRef.current = window.setTimeout(() => setToast(null), 7000)
+            }
           }
           prevCountRef.current = newCount
         })
         .catch(() => {})
     }, 15000)
 
-    return () => clearInterval(interval)
+    return () => {
+      cancelled = true
+      window.clearInterval(interval)
+      if (toastTimerRef.current) {
+        window.clearTimeout(toastTimerRef.current)
+        toastTimerRef.current = null
+      }
+    }
   }, [isAuthenticated])
 
   if (!toast) return null

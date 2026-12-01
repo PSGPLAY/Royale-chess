@@ -309,3 +309,24 @@ class RoyalChessBackendTests(TestCase):
 
         # Empty shop returns False
         self.assertFalse(_has_any_legal_spawn(board, 'w', [], 99))
+
+    def test_resign_records_move_and_rejects_duplicate_resign(self):
+        user2 = User.objects.create_user(username='black_knight', password='password123')
+        match = Match.objects.create(
+            mode='royale',
+            white_player=self.user,
+            black_player=user2,
+            status='active',
+        )
+        self.client.credentials(HTTP_AUTHORIZATION=f'Match {match.black_access_token}')
+
+        first = self.client.post(f'/api/matches/{match.id}/resign/', {'player': 'b'})
+        self.assertEqual(first.status_code, status.HTTP_200_OK)
+        self.assertEqual(MatchMove.objects.filter(match=match, action_type='resign').count(), 1)
+
+        second = self.client.post(f'/api/matches/{match.id}/resign/', {'player': 'b'})
+        self.assertEqual(second.status_code, status.HTTP_400_BAD_REQUEST)
+        self.user.profile.refresh_from_db()
+        self.assertEqual(self.user.profile.wins, 1)
+        self.assertEqual(self.user.profile.persistent_coins, 125)
+

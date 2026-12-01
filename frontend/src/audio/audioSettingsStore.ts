@@ -17,13 +17,41 @@ export interface AudioSettings {
 
 type Listener = () => void
 
-class AudioSettingsStore {
-  private state: AudioSettings = {
+function loadInitialAudioSettings(): AudioSettings {
+  const defaults: AudioSettings = {
     isMuted: false,
     masterVolume: 0.75,
     ambientVolume: 0.5,
     sfxVolume: 1.0,
     ambientEnabled: false,
+  }
+  if (typeof window === 'undefined') return defaults
+  try {
+    const raw = localStorage.getItem('rc_user_settings')
+    if (!raw) return defaults
+    const parsed = JSON.parse(raw) as Record<string, unknown>
+    const masterVolume = typeof parsed.masterVol === 'number' ? Math.max(0, Math.min(1, parsed.masterVol / 100)) : defaults.masterVolume
+    const ambientVolume = typeof parsed.ambientVol === 'number' ? Math.max(0, Math.min(1, parsed.ambientVol / 100)) : defaults.ambientVolume
+    const sfxVolume = typeof parsed.sfxVol === 'number' ? Math.max(0, Math.min(1, parsed.sfxVol / 100)) : defaults.sfxVolume
+    return {
+      isMuted: false,
+      masterVolume,
+      ambientVolume,
+      sfxVolume,
+      ambientEnabled: ambientVolume > 0,
+    }
+  } catch {
+    return defaults
+  }
+}
+
+class AudioSettingsStore {
+  private state: AudioSettings = loadInitialAudioSettings()
+
+  constructor() {
+    audioEngine.setMasterVolume(this.state.masterVolume)
+    audioEngine.setAmbientVolume(this.state.ambientVolume)
+    audioEngine.setSfxVolume(this.state.sfxVolume)
   }
 
   private listeners = new Set<Listener>()

@@ -1,5 +1,5 @@
 import type { FC } from 'react'
-import { useState, useEffect, useCallback } from 'react'
+import { useState, useEffect, useCallback, useRef } from 'react'
 import {
   ArrowLeft, Trophy, LogOut, Crown, Shield,
   Calendar, Eye, Swords, UserPlus, MessageSquare,
@@ -20,95 +20,23 @@ import type {
 import { audioEngine } from '../../audio/audioEngine'
 import { getGuestDisplayName } from '../../utils/guestSession'
 
-// ─── Default Reference Engagements ─────────────────────────────────────────
-
 interface EngagementItem {
   id: string
   opponentName: string
-  opponentRating: number
   opponentAvatar: string
   modeTitle: string
-  modeSub: string
-  fleetSide: 'White Fleet' | 'Black Fleet'
-  accuracy: number
+  endReason: string
+  sideLabel: 'White' | 'Black'
   moves: number
-  duration: string
-  deltaElo: number
+  isRoyale: boolean
   result: 'W' | 'L' | 'D'
 }
 
-const DEFAULT_ENGAGEMENTS: EngagementItem[] = [
-  {
-    id: 'eng-1',
-    opponentName: 'Commander Drake',
-    opponentRating: 1240,
-    opponentAvatar: '🏴‍☠️',
-    modeTitle: 'Royale Flagship',
-    modeSub: '5 min Blitz',
-    fleetSide: 'White Fleet',
-    accuracy: 91.4,
-    moves: 32,
-    duration: '4m 12s',
-    deltaElo: 26,
-    result: 'W',
-  },
-  {
-    id: 'eng-2',
-    opponentName: 'Lady Mara',
-    opponentRating: 1275,
-    opponentAvatar: '⚓',
-    modeTitle: 'Royale Flagship',
-    modeSub: '10 min Rapid',
-    fleetSide: 'Black Fleet',
-    accuracy: 88.2,
-    moves: 24,
-    duration: '6m 45s',
-    deltaElo: 22,
-    result: 'W',
-  },
-  {
-    id: 'eng-3',
-    opponentName: 'GM Ivan K.',
-    opponentRating: 1340,
-    opponentAvatar: '👑',
-    modeTitle: 'Normal Chess',
-    modeSub: '3 min Blitz',
-    fleetSide: 'White Fleet',
-    accuracy: 76.8,
-    moves: 48,
-    duration: '2m 58s',
-    deltaElo: -16,
-    result: 'L',
-  },
-  {
-    id: 'eng-4',
-    opponentName: 'Sea Dog Jack',
-    opponentRating: 1150,
-    opponentAvatar: '🦜',
-    modeTitle: 'Royale Flagship',
-    modeSub: '5 min Blitz',
-    fleetSide: 'Black Fleet',
-    accuracy: 94.1,
-    moves: 19,
-    duration: '3m 22s',
-    deltaElo: 19,
-    result: 'W',
-  },
-  {
-    id: 'eng-5',
-    opponentName: 'Capt. Blackbeard',
-    opponentRating: 1290,
-    opponentAvatar: '⚔️',
-    modeTitle: 'Blitz Skirmish',
-    modeSub: '3 min Blitz',
-    fleetSide: 'White Fleet',
-    accuracy: 84.5,
-    moves: 52,
-    duration: '3m 00s',
-    deltaElo: 1,
-    result: 'D',
-  },
-]
+function isRenderableAvatar(avatar?: string | null): avatar is string {
+  return Boolean(
+    avatar && (avatar.startsWith('data:image/') || avatar.startsWith('/') || avatar.startsWith('http://') || avatar.startsWith('https://'))
+  )
+}
 
 export const ProfilePage: FC = () => {
   const { user, isAuthenticated } = useAuthStore()
@@ -120,16 +48,33 @@ export const ProfilePage: FC = () => {
     (!user || viewingUsername.toLowerCase() !== user.username.toLowerCase())
   )
 
-  const [viewedProfile, setViewedProfile] = useState<UserProfileData | null>(null)
-  const [isLoadingViewed, setIsLoadingViewed] = useState(false)
-  const [viewedError, setViewedError] = useState<string | null>(null)
+  const [viewedResult, setViewedResult] = useState<{
+    username: string
+    profile: UserProfileData | null
+    error: string | null
+  }>({ username: '', profile: null, error: null })
 
   // Friendship state with viewed player
-  const [friendshipStatus, setFriendshipStatus] = useState<
-    'none' | 'friends' | 'pending_sent' | 'pending_received' | 'self'
-  >('none')
-  const [friendshipRequestId, setFriendshipRequestId] = useState<number | null>(null)
+  const [friendshipResult, setFriendshipResult] = useState<{
+    username: string
+    status: 'none' | 'friends' | 'pending_sent' | 'pending_received' | 'self'
+    requestId: number | null
+  }>({ username: '', status: 'none', requestId: null })
+
   const [friendActionMsg, setFriendActionMsg] = useState<string | null>(null)
+  const toastTimerRef = useRef<number | null>(null)
+
+  const showToast = useCallback((msg: string, duration = 4000) => {
+    setFriendActionMsg(msg)
+    if (toastTimerRef.current) window.clearTimeout(toastTimerRef.current)
+    toastTimerRef.current = window.setTimeout(() => setFriendActionMsg(null), duration)
+  }, [])
+
+  useEffect(() => {
+    return () => {
+      if (toastTimerRef.current) window.clearTimeout(toastTimerRef.current)
+    }
+  }, [])
 
   // Friends & Requests lists for logged-in user
   const [friendsData, setFriendsData] = useState<FriendsListResponse>({
@@ -147,41 +92,72 @@ export const ProfilePage: FC = () => {
   // Matches and Leaderboard
   const [matchHistory, setMatchHistory] = useState<MatchData[]>([])
   const [leaderboard, setLeaderboard] = useState<UserProfileData[]>([])
-  const [showRankingsModal, setShowRankingsModal] = useState(profileTab === 'leaderboard')
   const [activeHistoryFilter, setActiveHistoryFilter] = useState<'all' | 'royale' | 'classic' | 'tournaments'>('all')
   const [activeAnalyticsFilter, setActiveAnalyticsFilter] = useState<'30D' | '90D' | '1Y' | 'ALL'>('90D')
-  const [avatarLoadError, setAvatarLoadError] = useState(false)
+  const [failedAvatarUrl, setFailedAvatarUrl] = useState<string | null>(null)
+
+  const showRankingsModal = profileTab === 'leaderboard'
+  const isLoadingViewed = Boolean(
+    isViewingOther && viewingUsername && viewedResult.username.toLowerCase() !== viewingUsername.toLowerCase()
+  )
+  const viewedProfile =
+    isViewingOther && viewingUsername && viewedResult.username.toLowerCase() === viewingUsername.toLowerCase()
+      ? viewedResult.profile
+      : null
+  const viewedError =
+    isViewingOther && viewingUsername && viewedResult.username.toLowerCase() === viewingUsername.toLowerCase()
+      ? viewedResult.error
+      : null
+  const friendshipStatus =
+    isAuthenticated && isViewingOther && viewingUsername && friendshipResult.username.toLowerCase() === viewingUsername.toLowerCase()
+      ? friendshipResult.status
+      : 'none'
+  const friendshipRequestId =
+    isAuthenticated && isViewingOther && viewingUsername && friendshipResult.username.toLowerCase() === viewingUsername.toLowerCase()
+      ? friendshipResult.requestId
+      : null
 
   // 1. Fetch public profile if viewing another player's URL (e.g. royale-chess.com/pp)
   useEffect(() => {
-    if (!viewingUsername || !isViewingOther) {
-      setViewedProfile(null)
-      setViewedError(null)
-      return
-    }
+    if (!viewingUsername || !isViewingOther) return
+    let cancelled = false
+    const targetUsername = viewingUsername
 
-    setIsLoadingViewed(true)
-    setViewedError(null)
-
-    api.getPublicProfile(viewingUsername)
+    api.getPublicProfile(targetUsername)
       .then((data) => {
-        setViewedProfile(data)
-        // Check friendship status with this user
+        if (cancelled) return
+        setViewedResult({ username: targetUsername, profile: data, error: null })
         if (isAuthenticated) {
-          api.getFriendshipStatus(viewingUsername)
+          api.getFriendshipStatus(targetUsername)
             .then((res) => {
-              setFriendshipStatus(res.status)
-              setFriendshipRequestId(res.request_id ?? null)
+              if (!cancelled) {
+                setFriendshipResult({
+                  username: targetUsername,
+                  status: res.status,
+                  requestId: res.request_id ?? null,
+                })
+              }
             })
-            .catch(() => setFriendshipStatus('none'))
+            .catch(() => {
+              if (!cancelled) {
+                setFriendshipResult({ username: targetUsername, status: 'none', requestId: null })
+              }
+            })
         }
       })
       .catch((err) => {
-        setViewedError(err.message || 'Player profile not found.')
+        if (!cancelled) {
+          setViewedResult({
+            username: targetUsername,
+            profile: null,
+            error: err.message || 'Player profile not found.',
+          })
+        }
       })
-      .finally(() => {
-        setIsLoadingViewed(false)
-      })
+
+    return () => {
+      cancelled = true
+    }
   }, [viewingUsername, isViewingOther, isAuthenticated])
 
   // 2. Fetch friends list & requests for logged-in user
@@ -200,25 +176,23 @@ export const ProfilePage: FC = () => {
   // 2b. Real-time polling: check for new friend requests every 15 seconds
   useEffect(() => {
     if (!isAuthenticated) return
-    const interval = setInterval(() => {
+    const interval = window.setInterval(() => {
       api.getFriends()
         .then((freshData) => {
           setFriendsData((prev) => {
-            // Check if there are new incoming requests
             const prevIds = new Set(prev.received_requests.map((r) => r.id))
             const newRequests = freshData.received_requests.filter((r) => !prevIds.has(r.id))
             if (newRequests.length > 0) {
               const names = newRequests.map((r) => r.sender_nickname || r.sender_username).join(', ')
-              setFriendActionMsg(`📨 New friend request from ${names}!`)
-              setTimeout(() => setFriendActionMsg(null), 6000)
+              showToast(`📨 New friend request from ${names}!`, 6000)
             }
             return freshData
           })
         })
         .catch(() => {})
     }, 15000)
-    return () => clearInterval(interval)
-  }, [isAuthenticated])
+    return () => window.clearInterval(interval)
+  }, [isAuthenticated, showToast])
 
   // 3. Search for players
   const handleSearch = useCallback((q: string) => {
@@ -243,14 +217,13 @@ export const ProfilePage: FC = () => {
     }
     try {
       const res = await api.sendFriendRequest(targetUsername)
-      setFriendActionMsg(res.message || 'Friend request sent!')
-      setFriendshipStatus('pending_sent')
+      showToast(res.message || 'Friend request sent!')
+      const nextStatus = res.status === 'friends' ? 'friends' : 'pending_sent'
+      setFriendshipResult({ username: targetUsername, status: nextStatus, requestId: res.request?.id ?? null })
       loadFriends()
-      setTimeout(() => setFriendActionMsg(null), 4000)
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : 'Could not send request'
-      setFriendActionMsg(msg)
-      setTimeout(() => setFriendActionMsg(null), 4000)
+      showToast(msg)
     }
   }
 
@@ -259,14 +232,17 @@ export const ProfilePage: FC = () => {
     audioEngine.playButtonClick()
     try {
       await api.respondFriendRequest(requestId, action)
-      setFriendActionMsg(action === 'accept' ? 'Friend request accepted!' : 'Request declined.')
+      showToast(action === 'accept' ? 'Friend request accepted!' : 'Request declined.')
       loadFriends()
       if (viewingUsername) {
         api.getFriendshipStatus(viewingUsername).then((res) => {
-          setFriendshipStatus(res.status)
+          setFriendshipResult({
+            username: viewingUsername,
+            status: res.status,
+            requestId: res.request_id ?? null,
+          })
         })
       }
-      setTimeout(() => setFriendActionMsg(null), 4000)
     } catch {
       // ignore
     }
@@ -282,9 +258,6 @@ export const ProfilePage: FC = () => {
   useEffect(() => {
     if (profileTab === 'leaderboard') {
       fetchRankings()
-      setShowRankingsModal(true)
-    } else {
-      setShowRankingsModal(false)
     }
   }, [profileTab, fetchRankings])
 
@@ -292,7 +265,7 @@ export const ProfilePage: FC = () => {
     if (currentScreen !== 'profile') return
     if (isAuthenticated) {
       api.getMatchHistory()
-        .then((data) => setMatchHistory(data.filter((m) => m.status === 'completed').slice(0, 15)))
+        .then((data) => setMatchHistory(data.filter((m) => m.status === 'completed').slice(0, 20)))
         .catch(() => setMatchHistory([]))
     }
   }, [currentScreen, isAuthenticated])
@@ -301,6 +274,8 @@ export const ProfilePage: FC = () => {
 
   // Determine which profile data to display
   const activeProfile = isViewingOther ? viewedProfile : user
+  const resolvedAvatar = isRenderableAvatar(activeProfile?.avatar) ? activeProfile.avatar : '/admiral-avatar.png'
+  const avatarLoadError = failedAvatarUrl === resolvedAvatar
 
   const displayName = isViewingOther
     ? (viewedProfile?.nickname || viewedProfile?.username || viewingUsername)
@@ -328,13 +303,20 @@ export const ProfilePage: FC = () => {
     await authStore.logout()
   }
 
-  // Convert real matches to engagement items if available
+  // Convert real matches to engagement items filtered by activeHistoryFilter
+  const filteredMatches = matchHistory.filter((m) => {
+    const isRoyale = m.mode.includes('royale')
+    if (activeHistoryFilter === 'royale') return isRoyale
+    if (activeHistoryFilter === 'classic') return !isRoyale
+    return true
+  })
+
   const displayEngagements: EngagementItem[] = !isViewingOther
-    ? matchHistory.map((m) => {
-        const iAmWhite = user && m.white_player === user.id
+    ? filteredMatches.map((m) => {
+        const iAmWhite = Boolean(user && m.white_player === user.id)
         const oppName = iAmWhite
-          ? (m.black_username || m.black_guest_name || 'Commander')
-          : (m.white_username || m.white_guest_name || 'Commander')
+          ? (m.black_username || m.black_guest_name || 'Opponent')
+          : (m.white_username || m.white_guest_name || 'Opponent')
         const isWin = (iAmWhite && m.winner === 'w') || (!iAmWhite && m.winner === 'b')
         const isDraw = m.winner === 'draw'
         const result: 'W' | 'L' | 'D' = isWin ? 'W' : isDraw ? 'D' : 'L'
@@ -343,19 +325,16 @@ export const ProfilePage: FC = () => {
         return {
           id: m.id,
           opponentName: oppName,
-          opponentRating: 1200,
-          opponentAvatar: isRoyale ? '🏴‍☠️' : '♟️',
-          modeTitle: isRoyale ? 'Royale Flagship' : 'Normal Chess',
-          modeSub: '5 min Blitz',
-          fleetSide: iAmWhite ? 'White Fleet' : 'Black Fleet',
-          accuracy: isWin ? 92.5 : isDraw ? 84.0 : 78.2,
+          opponentAvatar: isRoyale ? '👑' : '♟️',
+          modeTitle: isRoyale ? 'Royale Strategy' : 'Normal Chess',
+          endReason: m.end_reason || 'Completed',
+          sideLabel: iAmWhite ? 'White' : 'Black',
           moves: m.move_count,
-          duration: `${Math.max(2, Math.floor(m.move_count / 8))}m ${((m.move_count * 11) % 60)}s`,
-          deltaElo: isWin ? 20 : isDraw ? 1 : -16,
+          isRoyale,
           result,
         }
       })
-    : DEFAULT_ENGAGEMENTS.slice(0, 0)
+    : []
 
   return (
     <div className="rc-profile-screen">
@@ -545,16 +524,16 @@ export const ProfilePage: FC = () => {
                   <div className="rc-hero-avatar-frame">
                     {!avatarLoadError ? (
                       <img
-                        src={activeProfile?.avatar && (activeProfile.avatar.startsWith('data:') || activeProfile.avatar.startsWith('/') || activeProfile.avatar.startsWith('http')) ? activeProfile.avatar : '/admiral-avatar.png'}
+                        src={resolvedAvatar}
                         alt={displayName}
                         className="rc-hero-avatar-img"
-                        onError={() => setAvatarLoadError(true)}
+                        onError={() => setFailedAvatarUrl(resolvedAvatar)}
                       />
                     ) : (
                       <div className="rc-hero-avatar-fallback">👑</div>
                     )}
-                    {/* Level badge */}
-                    <div className="rc-hero-lvl-badge">LVL 48</div>
+                    {/* Matches badge */}
+                    <div className="rc-hero-lvl-badge">{totalBattles} GAMES</div>
                     {/* Green online dot */}
                     <div className="rc-hero-avi-online" />
                   </div>
@@ -564,7 +543,9 @@ export const ProfilePage: FC = () => {
                 <div className="rc-hero-bio-section">
                   <div className="rc-hero-name-heading">
                     <h1 className="rc-hero-username">{displayName}</h1>
-                    <span className="rc-hero-title-tag">GRANDMASTER</span>
+                    <span className="rc-hero-title-tag">
+                      {Math.max(royaleElo, normalElo) >= 1500 ? 'MASTER' : 'PLAYER'}
+                    </span>
                   </div>
 
 
@@ -577,7 +558,7 @@ export const ProfilePage: FC = () => {
                       <Calendar size={13} /> Joined {joinedDate}
                     </span>
                     <span className="rc-hero-meta-item">
-                      <Eye size={13} /> 12.4k Views
+                      <Swords size={13} /> {totalBattles} Matches
                     </span>
                     <span className="rc-hero-meta-item rc-meta-gold">
                       <Trophy size={13} /> Rank {rankGlobal} Global
@@ -670,17 +651,19 @@ export const ProfilePage: FC = () => {
                       <span className="rc-mode-name">Royale Strategy</span>
                     </div>
                   </div>
-                  <span className="rc-mode-tag rc-tag-gold">TOP 4.2%</span>
+                  <span className="rc-mode-tag rc-tag-gold">
+                    {activeProfile?.royale_global_rank ? `#${activeProfile.royale_global_rank}` : 'RANKED'}
+                  </span>
                 </div>
 
                 <div className="rc-mode-stats-row">
                   <div className="rc-mode-main-number">
                     <span className="rc-rating-val">{royaleElo.toLocaleString()}</span>
-                    <span className="rc-rating-trend rc-trend-up">↗ +34</span>
+                    <span className="rc-rating-trend rc-trend-neutral">ELO</span>
                   </div>
                   <div className="rc-mode-peak-info">
-                    <span className="rc-peak-lbl">PEAK RATING</span>
-                    <span className="rc-peak-val">1,310</span>
+                    <span className="rc-peak-lbl">MATCHES</span>
+                    <span className="rc-peak-val">{totalBattles}</span>
                   </div>
                 </div>
 
@@ -714,17 +697,19 @@ export const ProfilePage: FC = () => {
                       <span className="rc-mode-name">Normal 8×8 Chess</span>
                     </div>
                   </div>
-                  <span className="rc-mode-tag rc-tag-blue">TOP 9.8%</span>
+                  <span className="rc-mode-tag rc-tag-blue">
+                    {activeProfile?.normal_global_rank ? `#${activeProfile.normal_global_rank}` : 'CLASSIC'}
+                  </span>
                 </div>
 
                 <div className="rc-mode-stats-row">
                   <div className="rc-mode-main-number">
                     <span className="rc-rating-val">{normalElo.toLocaleString()}</span>
-                    <span className="rc-rating-trend rc-trend-neutral">± 0</span>
+                    <span className="rc-rating-trend rc-trend-neutral">ELO</span>
                   </div>
                   <div className="rc-mode-peak-info">
-                    <span className="rc-peak-lbl">PEAK RATING</span>
-                    <span className="rc-peak-val">1,205</span>
+                    <span className="rc-peak-lbl">WIN RATE</span>
+                    <span className="rc-peak-val">{winRate}%</span>
                   </div>
                 </div>
 
@@ -743,8 +728,8 @@ export const ProfilePage: FC = () => {
                 </div>
 
                 <div className="rc-mode-card-footer">
-                  <span className="rc-footer-winrate">Winrate: <strong>58%</strong></span>
-                  <span className="rc-footer-wdl">34W • 22L • 5D</span>
+                  <span className="rc-footer-winrate">Winrate: <strong>{winRate}%</strong></span>
+                  <span className="rc-footer-wdl">{wins}W • {losses}L • {draws}D</span>
                 </div>
               </div>
 
@@ -889,7 +874,7 @@ export const ProfilePage: FC = () => {
                           <span className="rc-bd-dot rc-bd-dot-l" /> {losses} Losses ({lPct}%)
                         </span>
                       </div>
-                      <span className="rc-streak-text">Current Streak: 4 Wins</span>
+                      <span className="rc-streak-text">Win Rate: {winRate}%</span>
                     </div>
                   </div>
 
@@ -897,34 +882,34 @@ export const ProfilePage: FC = () => {
                   <div className="rc-mini-metrics-row">
                     <div className="rc-metric-cell">
                       <Crown size={17} className="rc-cell-gold-icon" />
-                      <span className="rc-metric-val">54</span>
-                      <span className="rc-metric-lbl">CHECKMATES</span>
+                      <span className="rc-metric-val">{royaleElo}</span>
+                      <span className="rc-metric-lbl">ROYALE ELO</span>
                     </div>
                     <div className="rc-metric-cell">
                       <Flame size={17} className="rc-cell-gold-icon" />
-                      <span className="rc-metric-val">198</span>
+                      <span className="rc-metric-val">{wins}</span>
                       <span className="rc-metric-lbl">GAMES WON</span>
                     </div>
                     <div className="rc-metric-cell">
                       <Shield size={17} className="rc-cell-gold-icon" />
-                      <span className="rc-metric-val">342</span>
-                      <span className="rc-metric-lbl">PIECES TAKEN</span>
+                      <span className="rc-metric-val">{normalElo}</span>
+                      <span className="rc-metric-lbl">CLASSIC ELO</span>
                     </div>
                     <div className="rc-metric-cell">
                       <Clock size={17} className="rc-cell-gold-icon" />
-                      <span className="rc-metric-val">5m 40s</span>
-                      <span className="rc-metric-lbl">AVG TIME</span>
+                      <span className="rc-metric-val">{totalBattles}</span>
+                      <span className="rc-metric-lbl">MATCHES</span>
                     </div>
                     <div className="rc-metric-cell">
                       <Trophy size={17} className="rc-cell-gold-icon" />
-                      <span className="rc-metric-val">7 Wins</span>
-                      <span className="rc-metric-lbl">BEST RUN</span>
+                      <span className="rc-metric-val">{rankGlobal}</span>
+                      <span className="rc-metric-lbl">GLOBAL RANK</span>
                     </div>
                   </div>
                 </div>
 
                 {/* Recent matches */}
-                <div className="rc-dash-card rc-engagements-card">
+                <div id="recent-matches-section" className="rc-dash-card rc-engagements-card">
                   <div className="rc-dash-card-header">
                     <div className="rc-dash-card-title">
                       <Swords size={17} className="rc-title-gold-icon" />
@@ -960,67 +945,61 @@ export const ProfilePage: FC = () => {
 
                   {/* Engagements list */}
                   <div className="rc-engagements-list">
-                    {displayEngagements.map((item) => (
-                      <div key={item.id} className={`rc-engagement-row rc-eng-${item.result.toLowerCase()}`}>
-                        {/* W/L badge */}
-                        <div className="rc-eng-badge-cell">
-                          <span className={`rc-eng-res-badge rc-res-${item.result.toLowerCase()}`}>
-                            {item.result === 'D' ? '½' : item.result}
-                          </span>
-                        </div>
-
-                        {/* Opponent & match details */}
-                        <div className="rc-eng-opp-info">
-                          <div className="rc-eng-opp-name-row">
-                            <span className="rc-eng-opp-avi">{item.opponentAvatar}</span>
-                            <span className="rc-eng-opp-name">{item.opponentName}</span>
-                            <span className="rc-eng-opp-rating">({item.opponentRating})</span>
-                            <span className="rc-pirate-flag-icon">🏴‍☠️</span>
-                          </div>
-                          <div className="rc-eng-mode-sub">
-                            <span>{item.modeTitle}</span>
-                            <span>•</span>
-                            <span>{item.modeSub}</span>
-                            <span>•</span>
-                            <span className="rc-fleet-side-txt">{item.fleetSide}</span>
-                          </div>
-                        </div>
-
-                        {/* Accuracy */}
-                        <div className="rc-eng-accuracy-cell">
-                          <span className="rc-eng-cell-sub">ACCURACY</span>
-                          <span className="rc-eng-acc-val">{item.accuracy}%</span>
-                        </div>
-
-                        {/* Moves / Time */}
-                        <div className="rc-eng-moves-cell">
-                          <span className="rc-eng-cell-sub">MOVES / TIME</span>
-                          <span className="rc-eng-moves-val">{item.moves} m • {item.duration}</span>
-                        </div>
-
-                        {/* Delta ELO */}
-                        <div className="rc-eng-delta-cell">
-                          <span className="rc-eng-cell-sub">DELTA</span>
-                          <span className={`rc-eng-delta-val ${item.deltaElo >= 0 ? 'rc-delta-plus' : 'rc-delta-minus'}`}>
-                            {item.deltaElo >= 0 ? `+${item.deltaElo}` : item.deltaElo} ELO
-                          </span>
-                        </div>
-
-                        {/* Action buttons */}
-                        <div className="rc-eng-actions-cell">
-                          <button className="rc-eng-btn-analyze" title="Open Game Analysis">
-                            <Search size={12} />
-                            <span>Analyze</span>
-                          </button>
-                          <button className="rc-eng-btn-download" title="Download PGN">
-                            <Download size={13} />
-                          </button>
-                        </div>
+                    {displayEngagements.length === 0 ? (
+                      <div className="rc-empty-requests-msg" style={{ padding: '20px 12px' }}>
+                        <span>
+                          {isViewingOther
+                            ? 'Match history is private to each player.'
+                            : 'No completed matches yet. Play an online game to record your match history.'}
+                        </span>
                       </div>
-                    ))}
+                    ) : (
+                      displayEngagements.map((item) => (
+                        <div key={item.id} className={`rc-engagement-row rc-eng-${item.result.toLowerCase()}`}>
+                          {/* W/L badge */}
+                          <div className="rc-eng-badge-cell">
+                            <span className={`rc-eng-res-badge rc-res-${item.result.toLowerCase()}`}>
+                              {item.result === 'D' ? '½' : item.result}
+                            </span>
+                          </div>
+
+                          {/* Opponent & match details */}
+                          <div className="rc-eng-opp-info">
+                            <div className="rc-eng-opp-name-row">
+                              <span className="rc-eng-opp-avi">{item.opponentAvatar}</span>
+                              <span className="rc-eng-opp-name">{item.opponentName}</span>
+                            </div>
+                            <div className="rc-eng-mode-sub">
+                              <span>{item.modeTitle}</span>
+                              <span>•</span>
+                              <span>{item.endReason}</span>
+                              <span>•</span>
+                              <span className="rc-fleet-side-txt">{item.sideLabel}</span>
+                            </div>
+                          </div>
+
+                          {/* Moves */}
+                          <div className="rc-eng-moves-cell">
+                            <span className="rc-eng-cell-sub">MOVES</span>
+                            <span className="rc-eng-moves-val">{item.moves} moves</span>
+                          </div>
+
+                          {/* Action buttons */}
+                          <div className="rc-eng-actions-cell">
+                            <button
+                              className="rc-eng-btn-download"
+                              title="Play Again"
+                              onClick={() => navigationStore.returnToLanding()}
+                            >
+                              <Download size={13} />
+                            </button>
+                          </div>
+                        </div>
+                      ))
+                    )}
                   </div>
 
-                  {/* Match history link */}
+                  {/* Global Rankings link */}
                   <div className="rc-engagements-footer">
                     <button
                       className="rc-view-logbook-btn"
@@ -1029,7 +1008,7 @@ export const ProfilePage: FC = () => {
                         navigationStore.openProfilePage('leaderboard')
                       }}
                     >
-                      View Match History ({totalBattles} matches) &gt;
+                      View Global Rankings &gt;
                     </button>
                   </div>
                 </div>
@@ -1113,7 +1092,13 @@ export const ProfilePage: FC = () => {
                             return (
                               <div key={p.id} className="rc-search-result-row">
                                 <div className="rc-sr-user-info">
-                                  <span className="rc-sr-avatar">♟️</span>
+                                  <span className="rc-sr-avatar">
+                                    {isRenderableAvatar(p.avatar) ? (
+                                      <img src={p.avatar} alt={p.username} className="nav-avatar-img" />
+                                    ) : (
+                                      '♟️'
+                                    )}
+                                  </span>
                                   <div>
                                     <div className="rc-sr-name-row">
                                       <span className="rc-sr-name">{p.nickname || p.username}</span>
@@ -1174,7 +1159,13 @@ export const ProfilePage: FC = () => {
                           {friendsData.received_requests.map((req) => (
                             <div key={req.id} className="rc-req-item-row">
                               <div className="rc-req-user-meta">
-                                <span className="rc-req-avi">♟️</span>
+                                <span className="rc-req-avi">
+                                  {isRenderableAvatar(req.sender_avatar) ? (
+                                    <img src={req.sender_avatar} alt={req.sender_username} className="nav-avatar-img" />
+                                  ) : (
+                                    '♟️'
+                                  )}
+                                </span>
                                 <div>
                                   <span className="rc-req-name">{req.sender_nickname || req.sender_username}</span>
                                   <span className="rc-req-sub">@{req.sender_username} • {req.sender_rating} ELO</span>
@@ -1210,7 +1201,13 @@ export const ProfilePage: FC = () => {
                             {friendsData.sent_requests.map((req) => (
                               <div key={req.id} className="rc-req-item-row rc-req-sent">
                                 <div className="rc-req-user-meta">
-                                  <span className="rc-req-avi">♟️</span>
+                                  <span className="rc-req-avi">
+                                    {isRenderableAvatar(req.receiver_avatar) ? (
+                                      <img src={req.receiver_avatar} alt={req.receiver_username} className="nav-avatar-img" />
+                                    ) : (
+                                      '♟️'
+                                    )}
+                                  </span>
                                   <div>
                                     <span className="rc-req-name">{req.receiver_nickname || req.receiver_username}</span>
                                     <span className="rc-req-sub">@{req.receiver_username} • Pending...</span>
@@ -1233,7 +1230,13 @@ export const ProfilePage: FC = () => {
                           {friendsData.friends.map((friend) => (
                             <div key={friend.id} className="rc-ally-row">
                               <div className="rc-ally-avi-wrap">
-                                <span className="rc-ally-avi">👤</span>
+                                <span className="rc-ally-avi">
+                                  {isRenderableAvatar(friend.avatar) ? (
+                                    <img src={friend.avatar} alt={friend.username} className="nav-avatar-img" />
+                                  ) : (
+                                    '👤'
+                                  )}
+                                </span>
                                 <span className="rc-ally-online-dot" />
                               </div>
 
@@ -1310,14 +1313,11 @@ export const ProfilePage: FC = () => {
         </div>
       </footer>
 
-      {/* ═══════════════ 6. HIGH SEAS RANKINGS MODAL ═══════════════════════ */}
+      {/* ═══════════════ 6. GLOBAL RANKINGS MODAL ═══════════════════════ */}
       {showRankingsModal && (
         <div
           className="rc-modal-backdrop"
-          onClick={() => {
-            setShowRankingsModal(false)
-            navigationStore.openProfilePage('overview')
-          }}
+          onClick={() => navigationStore.openProfilePage('overview')}
         >
           <div className="rc-rankings-modal-dialog" onClick={(e) => e.stopPropagation()}>
             <div className="rc-modal-header">
@@ -1327,10 +1327,7 @@ export const ProfilePage: FC = () => {
               </div>
               <button
                 className="rc-modal-close-btn"
-                onClick={() => {
-                  setShowRankingsModal(false)
-                  navigationStore.openProfilePage('overview')
-                }}
+                onClick={() => navigationStore.openProfilePage('overview')}
               >
                 ✕
               </button>
@@ -1347,47 +1344,44 @@ export const ProfilePage: FC = () => {
               </div>
 
               <div className="rc-modal-table-rows">
-                {(leaderboard.length > 0 ? leaderboard : [
-                  { id: 1, username: 'Admiral_Blackwood', nickname: 'Lord Blackwood', rating_elo: 2140, wins: 310, losses: 92, total_matches: 402, win_rate: 77.1 },
-                  { id: 2, username: 'KrakenBane', nickname: 'KrakenBane', rating_elo: 2085, wins: 280, losses: 104, total_matches: 384, win_rate: 72.9 },
-                  { id: 3, username: 'QueenAnne', nickname: 'Queen Anne', rating_elo: 1980, wins: 195, losses: 80, total_matches: 275, win_rate: 70.9 },
-                  { id: 4, username: 'Prajwal', nickname: displayName, rating_elo: royaleElo, wins: wins, losses: losses, total_matches: totalBattles, win_rate: winRate },
-                  { id: 5, username: 'Sea_Dog_Jack', nickname: 'Sea Dog Jack', rating_elo: 1720, wins: 160, losses: 98, total_matches: 258, win_rate: 62.0 },
-                ]).map((item, idx) => {
-                  const rank = idx + 1
-                  const isMe = item.username === (user?.username || 'Prajwal')
-                  return (
-                    <div
-                      key={item.id}
-                      className={`rc-modal-row ${isMe ? 'rc-modal-row-me' : ''}`}
-                    >
-                      <div className="rc-modal-rank-col">
-                        {rank === 1 ? '🥇' : rank === 2 ? '🥈' : rank === 3 ? '🥉' : `#${rank}`}
+                {leaderboard.length === 0 ? (
+                  <div className="rc-empty-requests-msg" style={{ padding: '20px 12px' }}>
+                    <span>No ranked players found yet.</span>
+                  </div>
+                ) : (
+                  leaderboard.map((item, idx) => {
+                    const rank = idx + 1
+                    const isMe = Boolean(user && item.username === user.username)
+                    return (
+                      <div
+                        key={item.id}
+                        className={`rc-modal-row ${isMe ? 'rc-modal-row-me' : ''}`}
+                      >
+                        <div className="rc-modal-rank-col">
+                          {rank === 1 ? '🥇' : rank === 2 ? '🥈' : rank === 3 ? '🥉' : `#${rank}`}
+                        </div>
+                        <div className="rc-modal-user-col">
+                          <span
+                            className="rc-modal-user-name"
+                            style={{ cursor: 'pointer' }}
+                            onClick={() => navigationStore.openUserProfile(item.username)}
+                            title={`View @${item.username}'s profile`}
+                          >
+                            {item.nickname || item.username}
+                            {isMe && <span className="rc-modal-you-tag">YOU</span>}
+                          </span>
+                          <span className="rc-modal-user-at">@{item.username}</span>
+                        </div>
+                        <div className="rc-modal-elo-col">{item.rating_elo}</div>
+                        <div className="rc-modal-wl-col">
+                          <span className="rc-wl-w">{item.wins}W</span> / <span className="rc-wl-l">{item.losses}L</span>
+                        </div>
+                        <div className="rc-modal-wr-col">{item.win_rate}%</div>
+                        <div className="rc-modal-battles-col">{item.total_matches}</div>
                       </div>
-                      <div className="rc-modal-user-col">
-                        <span
-                          className="rc-modal-user-name"
-                          style={{ cursor: 'pointer' }}
-                          onClick={() => {
-                            setShowRankingsModal(false)
-                            navigationStore.openUserProfile(item.username)
-                          }}
-                          title={`View @${item.username}'s profile`}
-                        >
-                          {item.nickname || item.username}
-                          {isMe && <span className="rc-modal-you-tag">YOU</span>}
-                        </span>
-                        <span className="rc-modal-user-at">@{item.username}</span>
-                      </div>
-                      <div className="rc-modal-elo-col">{item.rating_elo}</div>
-                      <div className="rc-modal-wl-col">
-                        <span className="rc-wl-w">{item.wins}W</span> / <span className="rc-wl-l">{item.losses}L</span>
-                      </div>
-                      <div className="rc-modal-wr-col">{item.win_rate}%</div>
-                      <div className="rc-modal-battles-col">{item.total_matches}</div>
-                    </div>
-                  )
-                })}
+                    )
+                  })
+                )}
               </div>
             </div>
           </div>

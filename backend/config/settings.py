@@ -4,6 +4,7 @@ Django settings for Royal Chess project.
 
 from pathlib import Path
 import os
+import warnings
 from dotenv import load_dotenv
 
 import dj_database_url
@@ -12,16 +13,22 @@ load_dotenv()
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 
-SECRET_KEY = os.getenv('DJANGO_SECRET_KEY', 'django-insecure-royal-chess-secret-key-strategy-game')
+DEBUG = os.getenv('DJANGO_DEBUG', 'False').lower() in ('1', 'true', 'yes')
 
-DEBUG = False
-SESSION_COOKIE_SECURE = True
-CSRF_COOKIE_SECURE = True
+_INSECURE_DEV_KEY = 'django-insecure-royal-chess-dev-only-key'
+SECRET_KEY = os.getenv('DJANGO_SECRET_KEY', _INSECURE_DEV_KEY)
+if not DEBUG and SECRET_KEY == _INSECURE_DEV_KEY:
+    warnings.warn(
+        'DJANGO_SECRET_KEY is not set while DEBUG is False; configure a strong secret key in the environment.',
+        RuntimeWarning,
+    )
 
+SESSION_COOKIE_SECURE = not DEBUG
+CSRF_COOKIE_SECURE = not DEBUG
 
 SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
 
-SECURE_SSL_REDIRECT = True
+SECURE_SSL_REDIRECT = os.getenv('DJANGO_SECURE_SSL_REDIRECT', str(not DEBUG)).lower() in ('1', 'true', 'yes')
 
 ALLOWED_HOSTS = [
     "royale-chess.onrender.com",
@@ -84,14 +91,23 @@ ASGI_APPLICATION = 'config.asgi.application'
 
 # Database
 # Default: SQLite3 for zero-config out-of-the-box local development
-# Supports PostgreSQL when DATABASE_URL or POSTGRES_* environment variables are supplied
-DATABASES = {
-    "default": dj_database_url.config(
-        default=os.environ.get("DATABASE_URL"),
-        conn_max_age=600,
-        ssl_require=False,
-    )
-}
+# Supports PostgreSQL when DATABASE_URL environment variable is supplied
+_database_url = os.environ.get("DATABASE_URL")
+if _database_url:
+    DATABASES = {
+        "default": dj_database_url.parse(
+            _database_url,
+            conn_max_age=600,
+            ssl_require=False,
+        )
+    }
+else:
+    DATABASES = {
+        "default": {
+            "ENGINE": "django.db.backends.sqlite3",
+            "NAME": BASE_DIR / "db.sqlite3",
+        }
+    }
 
 STATIC_URL = '/static/'
 
@@ -148,13 +164,14 @@ REST_FRAMEWORK = {
     ],
 }
 
-# CORS Configuration for frontend communication
-CORS_ALLOW_ALL_ORIGINS = True
+# CORS Configuration for frontend communication (stateless Token auth)
+CORS_ALLOW_ALL_ORIGINS = os.getenv('CORS_ALLOW_ALL_ORIGINS', 'True').lower() in ('1', 'true', 'yes')
 CORS_ALLOWED_ORIGINS = [
-    'http://localhost:5173',
-    'http://127.0.0.1:5173',
+    origin.strip()
+    for origin in os.getenv('CORS_ALLOWED_ORIGINS', 'http://localhost:5173,http://127.0.0.1:5173').split(',')
+    if origin.strip()
 ]
-CORS_ALLOW_CREDENTIALS = True
+CORS_ALLOW_CREDENTIALS = False
 
 # CSRF Trusted Origins for local network and mobile devices
 CSRF_TRUSTED_ORIGINS = [

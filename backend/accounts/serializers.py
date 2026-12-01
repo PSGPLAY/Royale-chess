@@ -37,10 +37,16 @@ class PlayerProfileSerializer(serializers.ModelSerializer):
         return self.get_normal_global_rank(obj)
 
     def get_normal_global_rank(self, obj):
-        return PlayerProfile.objects.filter(normal_rating__gt=obj.normal_rating).count() + 1
+        return PlayerProfile.objects.filter(
+            user__is_active=True,
+            normal_rating__gt=obj.normal_rating,
+        ).count() + 1
 
     def get_royale_global_rank(self, obj):
-        return PlayerProfile.objects.filter(royale_rating__gt=obj.royale_rating).count() + 1
+        return PlayerProfile.objects.filter(
+            user__is_active=True,
+            royale_rating__gt=obj.royale_rating,
+        ).count() + 1
 
 
 class RegisterSerializer(serializers.ModelSerializer):
@@ -49,6 +55,18 @@ class RegisterSerializer(serializers.ModelSerializer):
     class Meta:
         model = User
         fields = ['id', 'username', 'email', 'password']
+
+    def validate_username(self, value):
+        cleaned = value.strip()
+        if User.objects.filter(username__iexact=cleaned).exists():
+            raise serializers.ValidationError('A user with that username already exists.')
+        return cleaned
+
+    def validate_email(self, value):
+        cleaned = value.strip()
+        if cleaned and User.objects.filter(email__iexact=cleaned).exists():
+            raise serializers.ValidationError('An account with that email already exists.')
+        return cleaned
 
     def validate(self, attrs):
         candidate = User(username=attrs.get('username', ''), email=attrs.get('email', ''))

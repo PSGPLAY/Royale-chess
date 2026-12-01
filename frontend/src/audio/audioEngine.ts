@@ -13,6 +13,7 @@
 class AudioEngine {
   private ctx: AudioContext | null = null
   private masterGain: GainNode | null = null
+  private sfxGain: GainNode | null = null
   private _masterVolume = 0.75
   private _sfxVolume = 1.0
   private _ambientVolume = 0.5
@@ -35,6 +36,10 @@ class AudioEngine {
       this.masterGain = this.ctx.createGain()
       this.masterGain.gain.value = this._isMuted ? 0 : this._masterVolume
       this.masterGain.connect(this.ctx.destination)
+
+      this.sfxGain = this.ctx.createGain()
+      this.sfxGain.gain.value = this._sfxVolume
+      this.sfxGain.connect(this.masterGain)
     }
     if (this.ctx.state === 'suspended') {
       void this.ctx.resume()
@@ -45,6 +50,11 @@ class AudioEngine {
   private getMaster(): GainNode {
     this.getCtx()
     return this.masterGain!
+  }
+
+  private getSfxOut(): GainNode {
+    this.getCtx()
+    return this.sfxGain!
   }
 
   // ─── Volume & Mute Controls ───────────────────────────────────────────────
@@ -67,6 +77,9 @@ class AudioEngine {
 
   setSfxVolume(v: number): void {
     this._sfxVolume = Math.max(0, Math.min(1, v))
+    if (this.sfxGain && this.ctx) {
+      this.sfxGain.gain.setTargetAtTime(this._sfxVolume, this.ctx.currentTime, 0.04)
+    }
   }
 
   setAmbientVolume(v: number): void {
@@ -110,7 +123,7 @@ class AudioEngine {
     try {
       const ctx = this.getCtx()
       const t = ctx.currentTime
-      const out = this.getMaster()
+      const out = this.getSfxOut()
 
       // Primary body thump (wood resonance drop)
       const osc = ctx.createOscillator()
@@ -162,7 +175,7 @@ class AudioEngine {
     try {
       const ctx = this.getCtx()
       const t = ctx.currentTime
-      const out = this.getMaster()
+      const out = this.getSfxOut()
 
       // 1. Heavy low body knock
       const osc1 = ctx.createOscillator()
@@ -228,7 +241,7 @@ class AudioEngine {
     try {
       const ctx = this.getCtx()
       const t = ctx.currentTime
-      const out = this.getMaster()
+      const out = this.getSfxOut()
 
       const notes = [
         { freq: 659.25, time: 0.0, dur: 0.28 }, // E5
@@ -263,7 +276,7 @@ class AudioEngine {
     try {
       const ctx = this.getCtx()
       const t = ctx.currentTime
-      const out = this.getMaster()
+      const out = this.getSfxOut()
 
       // Primary coin ring (pure high bell)
       const coins = [
@@ -302,7 +315,7 @@ class AudioEngine {
     try {
       const ctx = this.getCtx()
       const t = ctx.currentTime
-      const out = this.getMaster()
+      const out = this.getSfxOut()
 
       const coins = [
         { freq: 2093.0, time: 0.0, dur: 0.18, vol: 0.35 },
@@ -338,7 +351,7 @@ class AudioEngine {
     try {
       const ctx = this.getCtx()
       const t = ctx.currentTime
-      const out = this.getMaster()
+      const out = this.getSfxOut()
 
       const notes = [523.25, 659.25, 783.99, 1046.5, 1318.5] // C5, E5, G5, C6, E6
       notes.forEach((freq, idx) => {
@@ -370,7 +383,7 @@ class AudioEngine {
     try {
       const ctx = this.getCtx()
       const t = ctx.currentTime
-      const out = this.getMaster()
+      const out = this.getSfxOut()
 
       // Major chord stack: C4, G4, C5, E5, G5
       const chords = [
@@ -413,7 +426,7 @@ class AudioEngine {
     try {
       const ctx = this.getCtx()
       const t = ctx.currentTime
-      const out = this.getMaster()
+      const out = this.getSfxOut()
 
       const chord = [392.0, 493.88, 587.33] // G, B, D gentle fade
       chord.forEach((freq) => {
@@ -440,7 +453,7 @@ class AudioEngine {
     try {
       const ctx = this.getCtx()
       const t = ctx.currentTime
-      const out = this.getMaster()
+      const out = this.getSfxOut()
 
       const osc = ctx.createOscillator()
       const g = ctx.createGain()
