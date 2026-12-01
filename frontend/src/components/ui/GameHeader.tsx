@@ -1,5 +1,5 @@
 import type { FC } from 'react'
-import { RotateCcw, Home, ScrollText, Flag } from 'lucide-react'
+import { RotateCcw, Home, ScrollText, Flag, MessageSquare } from 'lucide-react'
 import { useGameStore, gameStore } from '../../state/gameStore'
 import { useBoardStore, boardStore } from '../../state/boardStore'
 import { useRoyalModeStore } from '../../royal/royalModeStore'
@@ -16,7 +16,7 @@ export const GameHeader: FC = () => {
   const { hoveredSquare, isHistoryOpen } = useBoardStore()
   const { gameMode } = useRoyalModeStore()
   const { activeModeId } = useNavigationStore()
-  const { isOnlineMatch, myRole, activeMatch } = useMultiplayerStore()
+  const { isOnlineMatch, myRole, activeMatch, isChatOpen, unreadChatCount } = useMultiplayerStore()
 
   const currentMode = GAME_MODES.find((m) => m.id === activeModeId)
 
@@ -109,6 +109,19 @@ export const GameHeader: FC = () => {
       </div>
 
       <div className="header-status-group">
+        {/* Toggle Match Chat Panel */}
+        <button
+          className={`btn-history-toggle btn-chat-toggle ${isChatOpen ? 'active' : ''}`}
+          onClick={() => multiplayerStore.toggleChat()}
+          title="Open Match Chat"
+        >
+          <MessageSquare size={14} />
+          <span>Chat</span>
+          {unreadChatCount > 0 && (
+            <span className="chat-unread-badge">{unreadChatCount > 9 ? '9+' : unreadChatCount}</span>
+          )}
+        </button>
+
         {/* Toggle Battle Log & Move History Panel */}
         <button
           className={`btn-history-toggle ${isHistoryOpen ? 'active' : ''}`}

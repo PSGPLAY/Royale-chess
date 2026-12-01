@@ -7,6 +7,7 @@ import { GameHUD } from '../ui/GameHUD'
 import { GameOverModal } from '../ui/GameOverModal'
 import { PromotionModal } from '../ui/PromotionModal'
 import { MoveHistoryPanel } from '../ui/MoveHistoryPanel'
+import { MatchChatPanel } from '../ui/MatchChatPanel'
 import { useGameStore } from '../../state/gameStore'
 import { useGameAudio } from '../../audio/useGameAudio'
 import { audioSettingsStore } from '../../audio/audioSettingsStore'
@@ -43,6 +44,7 @@ const GameScreen: FC = () => {
       </div>
       <GameOverModal />
       <MoveHistoryPanel />
+      <MatchChatPanel />
       <PromotionModal />
     </div>
   )

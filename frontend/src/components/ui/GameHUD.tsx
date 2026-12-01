@@ -1,14 +1,14 @@
 import type { FC } from 'react'
-import { Coins, ShieldAlert, X, RotateCw, ScrollText } from 'lucide-react'
+import { Coins, ShieldAlert, X, RotateCw, ScrollText, MessageSquare } from 'lucide-react'
 import { useGameStore, gameStore } from '../../state/gameStore'
 import { boardStore } from '../../state/boardStore'
 import { useRoyalModeStore, royalModeStore, SHOP_RELOAD_COST } from '../../royal/royalModeStore'
-import { useMultiplayerStore } from '../../state/multiplayerStore'
+import { useMultiplayerStore, multiplayerStore } from '../../state/multiplayerStore'
 import { chessEngine } from '../../engine/chessEngine'
 
 export const GameHUD: FC = () => {
   const { turn, pieces } = useGameStore()
-  const { isOnlineMatch, myRole } = useMultiplayerStore()
+  const { isOnlineMatch, myRole, isChatOpen, unreadChatCount } = useMultiplayerStore()
   const {
     gameMode,
     wallets,
@@ -32,13 +32,24 @@ export const GameHUD: FC = () => {
 
   return (
     <footer className={`game-hud-bar ${gameMode === 'royal' ? 'has-royal-shop' : 'classic-hud'}`}>
-      {/* 1. Battle Log / Move History Drawer Button */}
+      {/* 1. Battle Log / Move History & Chat Buttons */}
       <button
         className="hud-chat-btn"
         onClick={() => boardStore.toggleHistory()}
         title="View Match Move History & Battle Log"
       >
         <ScrollText size={20} />
+      </button>
+
+      <button
+        className={`hud-chat-btn hud-match-chat-btn ${isChatOpen ? 'active' : ''}`}
+        onClick={() => multiplayerStore.toggleChat()}
+        title="Open Match Chat"
+      >
+        <MessageSquare size={20} />
+        {unreadChatCount > 0 && (
+          <span className="hud-chat-unread">{unreadChatCount > 9 ? '9+' : unreadChatCount}</span>
+        )}
       </button>
 
       {/* 2. Match Coin Purse / Wallet */}
