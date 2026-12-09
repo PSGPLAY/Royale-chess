@@ -1,7 +1,7 @@
 import type { FC } from 'react'
-import { RotateCcw, Home, ScrollText, Flag, MessageSquare } from 'lucide-react'
+import { RotateCcw, Home, Flag, MessageSquare } from 'lucide-react'
 import { useGameStore, gameStore } from '../../state/gameStore'
-import { useBoardStore, boardStore } from '../../state/boardStore'
+import { useBoardStore } from '../../state/boardStore'
 import { useRoyalModeStore } from '../../royal/royalModeStore'
 import { navigationStore, useNavigationStore } from '../../state/appNavigationStore'
 import { useMultiplayerStore, multiplayerStore } from '../../state/multiplayerStore'
@@ -12,8 +12,8 @@ import { GAME_MODES } from '../../state/gameModeConfig'
  * Shows live dynamic action history and quick access to the full battle log.
  */
 export const GameHeader: FC = () => {
-  const { selectedSquare, statusMessage, isCheck, isCheckmate, moveHistory } = useGameStore()
-  const { hoveredSquare, isHistoryOpen } = useBoardStore()
+  const { selectedSquare, statusMessage, isCheck, isCheckmate } = useGameStore()
+  const { hoveredSquare } = useBoardStore()
   const { gameMode } = useRoyalModeStore()
   const { activeModeId } = useNavigationStore()
   const { isOnlineMatch, myRole, activeMatch, isChatOpen, unreadChatCount } = useMultiplayerStore()
@@ -77,37 +77,6 @@ export const GameHeader: FC = () => {
         </div>
       </div>
 
-      {/* Dynamic Live Action Timeline Strip */}
-      <div className="timeline-strip">
-        {moveHistory.length === 0 ? (
-          <div className="timeline-empty-hint">
-            <span>⚔️ Awaiting First Action...</span>
-          </div>
-        ) : (
-          moveHistory.slice(-14).map((entry, idx, arr) => {
-            const isSelected = selectedSquare && selectedSquare.toLowerCase() === entry.toSquare.toLowerCase()
-            const teamClass = entry.player === 'w' ? 'blue' : 'red'
-
-            return (
-              <div
-                key={entry.id}
-                className={`timeline-shield ${teamClass} ${isSelected ? 'highlight' : ''}`}
-                title={entry.description}
-                onClick={() => {
-                  if (entry.toSquare !== '--') {
-                    boardStore.selectSquare(entry.toSquare)
-                  }
-                }}
-              >
-                <div className="shield-icon">{entry.icon}</div>
-                <span className="shield-coord">{entry.toSquare.toUpperCase()}</span>
-                {idx < arr.length - 1 && <span className="timeline-arrow">›</span>}
-              </div>
-            )
-          })
-        )}
-      </div>
-
       <div className="header-status-group">
         {/* Toggle Match Chat Panel */}
         <button
@@ -120,16 +89,6 @@ export const GameHeader: FC = () => {
           {unreadChatCount > 0 && (
             <span className="chat-unread-badge">{unreadChatCount > 9 ? '9+' : unreadChatCount}</span>
           )}
-        </button>
-
-        {/* Toggle Battle Log & Move History Panel */}
-        <button
-          className={`btn-history-toggle ${isHistoryOpen ? 'active' : ''}`}
-          onClick={() => boardStore.toggleHistory()}
-          title="Open Match Action History Log"
-        >
-          <ScrollText size={14} />
-          <span>Log ({moveHistory.length})</span>
         </button>
 
         <div className={`status-pill ${isCheckmate ? 'danger' : isCheck ? 'warning' : ''}`}>

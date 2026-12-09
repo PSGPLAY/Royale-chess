@@ -3,7 +3,7 @@ import { useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
 import * as THREE from 'three'
 import type { PlacedChessPiece } from '../../types/chess'
-import { squareToWorld, TILE_HEIGHT } from '../../utils/boardCoordinates'
+import { squareToWorld, TILE_HEIGHT, TILE_SIZE } from '../../utils/boardCoordinates'
 import { ChessPiece } from './pieces'
 import { gameStore } from '../../state/gameStore'
 import type { AnimatingPiece } from '../../state/gameStore'
@@ -84,7 +84,7 @@ export const AnimatedPiece: FC<AnimatedPieceProps> = ({
         gameStore.handleSquareClick(piece.square)
       }}
     >
-      {modelUrl ? <GLBModel url={modelUrl} fitSize={1.05} /> : <ChessPiece
+      {modelUrl ? <GLBModel url={modelUrl} scale={TILE_SIZE} /> : <ChessPiece
         type={piece.type}
         color={piece.color}
         position={[0, 0, 0]}

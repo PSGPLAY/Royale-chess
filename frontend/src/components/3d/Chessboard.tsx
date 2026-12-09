@@ -8,6 +8,7 @@ import {
   generateBoardSquares,
   PIRATE_COVE_THEME,
   BOARD_SIZE,
+  TILE_SIZE,
   TILE_HEIGHT,
 } from '../../utils/boardCoordinates'
 import { useGameStore } from '../../state/gameStore'
@@ -33,18 +34,29 @@ export const Chessboard: FC = () => {
   // Squares occupied by pieces
   const occupiedSquares = useMemo(() => new Set(pieces.map((p) => p.square)), [pieces])
 
+  const isGlbBoard = Boolean(theme?.theme_id === 'boxing' && theme.assets.board)
+
   return (
     <group position={[0, 0, 0]}>
-      {/* 1. Surrounding 3D Environment (Dock, sand, posts, barrels, ropes, cutlass) */}
-      {theme?.theme_id === 'boxing' && theme.assets.board
-        ? <GLBModel url={theme.assets.board} fitSize={BOARD_SIZE + 1.2} position={[0, -0.3, 0]} />
-        : <BoardEnvironment />}
+      {/* 1. Surrounding 3D Environment (GLB arena or Pirate Cove) */}
+      {isGlbBoard && theme?.assets.board ? (
+        <GLBModel
+          url={theme.assets.board}
+          scale={TILE_SIZE}
+          anchorOrigin={false}
+          position={[0, TILE_HEIGHT - 1.55 * TILE_SIZE, 0]}
+        />
+      ) : (
+        <BoardEnvironment />
+      )}
 
-      {/* 2. Solid Wooden Board Frame Tray */}
-      <mesh position={[0, TILE_HEIGHT / 2 - 0.05, 0]} receiveShadow castShadow>
-        <boxGeometry args={[BOARD_SIZE + 0.9, TILE_HEIGHT + 0.06, BOARD_SIZE + 0.9]} />
-        <meshStandardMaterial color="#422513" roughness={0.7} />
-      </mesh>
+      {/* 2. Solid Wooden Board Frame Tray (classic theme only) */}
+      {!isGlbBoard && (
+        <mesh position={[0, TILE_HEIGHT / 2 - 0.05, 0]} receiveShadow castShadow>
+          <boxGeometry args={[BOARD_SIZE + 0.9, TILE_HEIGHT + 0.06, BOARD_SIZE + 0.9]} />
+          <meshStandardMaterial color="#422513" roughness={0.7} />
+        </mesh>
+      )}
 
       {/* 3. The 64 Board Checkered Squares */}
       <group position={[0, 0, 0]}>
@@ -60,6 +72,7 @@ export const Chessboard: FC = () => {
               key={sq.name}
               square={sq}
               theme={PIRATE_COVE_THEME}
+              transparentBase={isGlbBoard}
               isSelected={isSelected}
               isTarget={isTarget}
               isLastMove={isLast}

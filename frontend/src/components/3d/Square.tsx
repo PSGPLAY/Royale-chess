@@ -9,6 +9,7 @@ import { boardStore } from '../../state/boardStore'
 interface SquareProps {
   square: BoardSquareInfo
   theme: BoardTheme
+  transparentBase?: boolean
   isSelected: boolean
   isTarget: boolean
   isLastMove?: boolean
@@ -23,6 +24,7 @@ interface SquareProps {
 export const Square: FC<SquareProps> = ({
   square,
   theme,
+  transparentBase = false,
   isSelected,
   isTarget,
   isLastMove,
@@ -64,24 +66,42 @@ export const Square: FC<SquareProps> = ({
   const tileWidth = TILE_SIZE * 0.985
   const halfHeight = TILE_HEIGHT / 2
 
+  const isHighlighted = Boolean(isSelected || isPlacementSquare || isLastMove || isHovered)
+
   return (
     <group position={square.worldPosition}>
-      {/* Physical 3D Tile Mesh */}
+      {/* Physical 3D Tile Mesh (transparent hit/highlight overlay when GLB board is active) */}
       <mesh
         ref={meshRef}
-        position={[0, halfHeight, 0]}
-        receiveShadow
-        castShadow
+        position={[0, transparentBase ? TILE_HEIGHT + 0.002 : halfHeight, 0]}
+        rotation={transparentBase ? [-Math.PI / 2, 0, 0] : [0, 0, 0]}
+        receiveShadow={!transparentBase}
+        castShadow={!transparentBase}
         onClick={handleClick}
         onPointerOver={handlePointerOver}
         onPointerOut={handlePointerOut}
       >
-        <boxGeometry args={[tileWidth, TILE_HEIGHT, tileWidth]} />
-        <meshStandardMaterial
-          color={baseColor}
-          roughness={0.65}
-          metalness={0.05}
-        />
+        {transparentBase ? (
+          <>
+            <planeGeometry args={[tileWidth, tileWidth]} />
+            <meshStandardMaterial
+              color={baseColor}
+              transparent
+              opacity={isHighlighted ? 0.42 : 0}
+              depthWrite={false}
+              roughness={0.65}
+            />
+          </>
+        ) : (
+          <>
+            <boxGeometry args={[tileWidth, TILE_HEIGHT, tileWidth]} />
+            <meshStandardMaterial
+              color={baseColor}
+              roughness={0.65}
+              metalness={0.05}
+            />
+          </>
+        )}
       </mesh>
 
       {/* Selected Tile: Stylized Corner Brackets (matching reference C3 selection) */}

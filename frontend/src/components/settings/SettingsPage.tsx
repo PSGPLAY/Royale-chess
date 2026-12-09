@@ -15,26 +15,6 @@ import { BUILT_IN_THEMES } from '../3d/themes/registry'
 
 type SettingsTab = 'profile' | 'theme' | 'audio' | 'gameplay' | 'account' | 'notifications'
 
-interface PortraitOption {
-  id: string
-  title: string
-  image: string
-}
-
-const UNLOCKED_PORTRAITS: PortraitOption[] = [
-  { id: 'grand_admiral', title: 'Royal King', image: '/admiral-avatar.png' },
-  { id: 'corsair', title: 'Knight Champion', image: '/admiral-avatar.png' },
-  { id: 'sovereign', title: 'Grand Queen', image: '/admiral-avatar.png' },
-  { id: 'navigator', title: 'Royal Bishop', image: '/admiral-avatar.png' },
-]
-
-const BOARD_THEMES = [
-  { id: 'sunken_galleon', name: 'Classic Wood', desc: 'Polished Wood & Gold', light: '#d4a373', dark: '#582f0e' },
-  { id: 'ocean_obsidian', name: 'Ocean Obsidian', desc: 'Dark Teal & Gold', light: '#0077b6', dark: '#03045e' },
-  { id: 'mahogany_fleet', name: 'Mahogany Classic', desc: 'Warm Varnished Deck', light: '#b08968', dark: '#3e2723' },
-  { id: 'royal_marble', name: 'Royal Marble', desc: 'Ceremonial Ivory & Slate', light: '#f8f9fa', dark: '#343a40' },
-]
-
 interface SavedUserSettings {
   selectedPortrait?: string
   honorificTitle?: string
@@ -79,7 +59,6 @@ export const SettingsPage: FC = () => {
   const [savedInitial] = useState<SavedUserSettings>(() => loadSavedSettings())
 
   // Form states
-  const [selectedPortrait, setSelectedPortrait] = useState(savedInitial.selectedPortrait || 'grand_admiral')
   const [avatarImage, setAvatarImage] = useState<string>(() => {
     return user?.avatar || localStorage.getItem('rc_user_avatar') || '/admiral-avatar.png'
   })
@@ -95,8 +74,6 @@ export const SettingsPage: FC = () => {
   const [twitterHandle, setTwitterHandle] = useState(savedInitial.twitterHandle || '')
 
   // Theme states
-  const [boardTheme, setBoardTheme] = useState(savedInitial.boardTheme || 'sunken_galleon')
-  const [pieceCarving, setPieceCarving] = useState(savedInitial.pieceCarving || 'nautical')
   const [equippedTheme, setEquippedTheme] = useState(() => getEquippedThemeId())
   const [uiHue, setUiHue] = useState(savedInitial.uiHue || 'gold')
   const [contrastDepth, setContrastDepth] = useState(savedInitial.contrastDepth ?? 92)
@@ -111,7 +88,6 @@ export const SettingsPage: FC = () => {
 
   // Audio states
   const [masterVol, setMasterVol] = useState(Math.round(audioSettings.masterVolume * 100))
-  const [ambientVol, setAmbientVol] = useState(Math.round(audioSettings.ambientVolume * 100))
   const [sfxVol, setSfxVol] = useState(Math.round(audioSettings.sfxVolume * 100))
   const [sfxLibrary, setSfxLibrary] = useState(savedInitial.sfxLibrary || 'classic_wood')
   const [checkAlarm, setCheckAlarm] = useState(savedInitial.checkAlarm ?? true)
@@ -194,7 +170,6 @@ export const SettingsPage: FC = () => {
           ctx.drawImage(img, 0, 0, width, height)
           const compressedDataUrl = canvas.toDataURL('image/jpeg', 0.85)
           setAvatarImage(compressedDataUrl)
-          setSelectedPortrait('custom')
           showToast('Custom profile picture uploaded! Click Save to apply.')
         }
       }
@@ -203,17 +178,16 @@ export const SettingsPage: FC = () => {
     reader.readAsDataURL(file)
   }
 
-  const handleSelectPortrait = (p: PortraitOption) => {
+  const handleUseDefaultAvatar = () => {
     audioEngine.playButtonClick()
-    setSelectedPortrait(p.id)
-    setAvatarImage(p.image)
+    setAvatarImage('/admiral-avatar.png')
+    showToast('Default profile picture selected! Click Save to apply.')
   }
 
   // Handle saving changes
   const handleSaveChanges = async () => {
     audioEngine.playButtonClick()
     const settingsPayload = {
-      selectedPortrait,
       avatarImage,
       displayName,
       honorificTitle,
@@ -223,12 +197,9 @@ export const SettingsPage: FC = () => {
       discordTag,
       twitchUrl,
       twitterHandle,
-      boardTheme,
-      pieceCarving,
       uiHue,
       contrastDepth,
       masterVol,
-      ambientVol,
       sfxVol,
       sfxLibrary,
       checkAlarm,
@@ -248,7 +219,6 @@ export const SettingsPage: FC = () => {
       localStorage.setItem('rc_user_avatar', avatarImage)
 
       audioSettingsStore.setVolume(masterVol / 100)
-      audioSettingsStore.setAmbientVolume(ambientVol / 100)
       audioSettingsStore.setSfxVolume(sfxVol / 100)
 
       if (isAuthenticated && user) {
@@ -273,7 +243,6 @@ export const SettingsPage: FC = () => {
     setDisplayName(user?.nickname || user?.username || 'Player')
     setAvatarImage(user?.avatar || localStorage.getItem('rc_user_avatar') || '/admiral-avatar.png')
     setMasterVol(Math.round(audioSettings.masterVolume * 100))
-    setAmbientVol(Math.round(audioSettings.ambientVolume * 100))
     setSfxVol(Math.round(audioSettings.sfxVolume * 100))
     showToast('Changes reverted.', 2500)
   }
@@ -510,11 +479,11 @@ export const SettingsPage: FC = () => {
             {activeTab === 'profile' && (
               <div className="rc-settings-tab-pane">
 
-                {/* Card 1: Avatar & Regalia */}
+                {/* Card 1: Avatar */}
                 <div className="rc-pane-card">
                   <h3 className="rc-pane-title">Profile Picture &amp; Avatar</h3>
                   <p className="rc-pane-sub">
-                    Choose a preset portrait or upload your own profile picture.
+                    Upload a custom profile picture or use the default avatar.
                   </p>
 
                   <div className="rc-avatar-config-row">
@@ -535,28 +504,14 @@ export const SettingsPage: FC = () => {
                     <div className="rc-avi-config-controls">
                       <div className="rc-avi-btn-row">
                         <button className="rc-btn-gold-pill" onClick={handleTriggerUpload}>
-                          <Crown size={14} />
-                          <span>Change Portrait</span>
-                        </button>
-                        <button className="rc-btn-outline-pill" onClick={handleTriggerUpload}>
                           <Upload size={14} />
                           <span>Upload Custom</span>
                         </button>
+                        <button className="rc-btn-outline-pill" onClick={handleUseDefaultAvatar}>
+                          <Crown size={14} />
+                          <span>Use Default</span>
+                        </button>
                         <span className="rc-avi-limit-txt">Max 4MB (PNG, JPG, WEBP)</span>
-                      </div>
-
-                      <span className="rc-avi-section-lbl">PRESET PORTRAITS</span>
-                      <div className="rc-portraits-grid">
-                        {UNLOCKED_PORTRAITS.map((p) => (
-                          <div
-                            key={p.id}
-                            className={`rc-portrait-thumb-card ${selectedPortrait === p.id ? 'selected' : ''}`}
-                            onClick={() => handleSelectPortrait(p)}
-                          >
-                            <img src={p.image} alt={p.title} className="rc-portrait-thumb-img" />
-                            <span className="rc-portrait-thumb-label">{p.title}</span>
-                          </div>
-                        ))}
                       </div>
                     </div>
                   </div>
@@ -695,10 +650,10 @@ export const SettingsPage: FC = () => {
                 <div className="rc-pane-card">
                   <h3 className="rc-pane-title">Theme &amp; Board Appearance</h3>
                   <p className="rc-pane-sub">
-                    Customize your tactical board surfaces, pieces, and illuminated ambiance.
+                    Choose your 3D board &amp; piece theme and UI accent.
                   </p>
 
-                  <span className="rc-avi-section-lbl" style={{ marginTop: 14 }}>3D COLLECTION</span>
+                  <span className="rc-avi-section-lbl" style={{ marginTop: 14 }}>3D THEMES</span>
                   <div className="rc-board-themes-grid">
                     {BUILT_IN_THEMES.map((theme) => (
                       <button
@@ -711,48 +666,6 @@ export const SettingsPage: FC = () => {
                         <span className="rc-btheme-desc">{theme.description || 'Use the built-in 3D pieces.'}</span>
                         {equippedTheme === theme.theme_id && <span className="rc-board-active-tag">Selected</span>}
                       </button>
-                    ))}
-                  </div>
-
-                  <span className="rc-avi-section-lbl" style={{ marginTop: 14 }}>TACTICAL BOARD MATRIX</span>
-                  <div className="rc-board-themes-grid">
-                    {BOARD_THEMES.map((theme) => (
-                      <div
-                        key={theme.id}
-                        className={`rc-board-theme-card ${boardTheme === theme.id ? 'selected' : ''}`}
-                        onClick={() => setBoardTheme(theme.id)}
-                      >
-                        <div className="rc-mini-board-preview">
-                          <div className="rc-mb-tile" style={{ background: theme.light }} />
-                          <div className="rc-mb-tile" style={{ background: theme.dark }} />
-                          <div className="rc-mb-tile" style={{ background: theme.dark }} />
-                          <div className="rc-mb-tile" style={{ background: theme.light }} />
-                          {boardTheme === theme.id && <span className="rc-board-active-tag">Active</span>}
-                        </div>
-                        <h5 className="rc-btheme-name">{theme.name}</h5>
-                        <span className="rc-btheme-desc">{theme.desc}</span>
-                      </div>
-                    ))}
-                  </div>
-
-                  <span className="rc-avi-section-lbl" style={{ marginTop: 20 }}>TACTICAL PIECE STYLES</span>
-                  <div className="rc-piece-carvings-grid">
-                    {[
-                      { id: 'nautical', title: 'Classic Wood', sub: 'Standard tournament high-relief pieces' },
-                      { id: 'imperial', title: 'Imperial Carved', sub: 'High-relief regal figures' },
-                      { id: 'staunton', title: 'Minimalist Staunton', sub: 'Tournament high-contrast' },
-                    ].map((p) => (
-                      <div
-                        key={p.id}
-                        className={`rc-carving-radio-card ${pieceCarving === p.id ? 'active' : ''}`}
-                        onClick={() => setPieceCarving(p.id)}
-                      >
-                        <div className={`rc-radio-circle ${pieceCarving === p.id ? 'checked' : ''}`} />
-                        <div>
-                          <h5 className="rc-carving-title">{p.title}</h5>
-                          <span className="rc-carving-sub">{p.sub}</span>
-                        </div>
-                      </div>
                     ))}
                   </div>
 
@@ -803,7 +716,7 @@ export const SettingsPage: FC = () => {
                 <div className="rc-pane-card">
                   <h3 className="rc-pane-title">Audio &amp; Sound Effects</h3>
                   <p className="rc-pane-sub">
-                    Configure master volume, ambient background audio, and move sound effects.
+                    Configure master volume and move sound effects.
                   </p>
 
                   <div className="rc-audio-sliders-list" style={{ marginTop: 14 }}>
@@ -825,25 +738,6 @@ export const SettingsPage: FC = () => {
                         onMouseUp={() => audioEngine.playMove()}
                         onTouchEnd={() => audioEngine.playMove()}
                         className="rc-pane-slider rc-slider-gold"
-                      />
-                    </div>
-
-                    <div className="rc-slider-row">
-                      <div className="rc-slider-label-row">
-                        <span className="rc-sl-label">🌊 Ambient Background Sound</span>
-                        <span className="rc-sl-val">{ambientVol}%</span>
-                      </div>
-                      <input
-                        type="range"
-                        min={0}
-                        max={100}
-                        value={ambientVol}
-                        onChange={(e) => {
-                          const v = Number(e.target.value)
-                          setAmbientVol(v)
-                          audioSettingsStore.setAmbientVolume(v / 100)
-                        }}
-                        className="rc-pane-slider rc-slider-blue"
                       />
                     </div>
 
@@ -1074,24 +968,6 @@ export const SettingsPage: FC = () => {
                   </p>
 
                   <div className="rc-danger-actions-list" style={{ marginTop: 14 }}>
-                    <div className="rc-danger-row">
-                      <div>
-                        <h5 className="rc-danger-title">Reset Match Statistics</h5>
-                        <p className="rc-danger-sub">Resets win/loss ratio and match history back to zero.</p>
-                      </div>
-                      <button
-                        className="rc-btn-danger-subtle"
-                        onClick={() => {
-                          if (window.confirm('Reset your seasonal statistics back to Day 1?')) {
-                            setToastMsg('Seasonal statistics reset.')
-                            setTimeout(() => setToastMsg(null), 3000)
-                          }
-                        }}
-                      >
-                        Purge Stats
-                      </button>
-                    </div>
-
                     <div className="rc-danger-row">
                       <div>
                         <h5 className="rc-danger-title">Delete Account</h5>

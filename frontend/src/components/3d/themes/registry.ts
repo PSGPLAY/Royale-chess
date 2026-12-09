@@ -24,7 +24,7 @@ export const BOXING_THEME: ThemeManifest = {
       rook: { blue: assets('boxing', 'Blue_Rook.glb'), red: assets('boxing', 'Red_Rook.glb') },
       bishop: { blue: assets('boxing', 'Blue_Bishop.glb'), red: assets('boxing', 'Red_Bishop.glb') },
       knight: { blue: assets('boxing', 'Blue_Knight.glb'), red: assets('boxing', 'Red_Knight.glb') },
-      pawn: { blue: assets('boxing', 'Blue_pawn.glb'), red: assets('boxing', 'Red_pawn.glb') },
+      pawn: { blue: assets('boxing', 'Blue_pawn.glb'), red: assets('boxing', 'Red_Pawn.glb') },
     },
   },
 }

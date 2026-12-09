@@ -7,9 +7,17 @@ interface GLBModelProps {
   url: string
   position?: [number, number, number]
   fitSize?: number
+  scale?: number
+  anchorOrigin?: boolean
 }
 
-export const GLBModel: FC<GLBModelProps> = ({ url, position = [0, 0, 0], fitSize }) => {
+export const GLBModel: FC<GLBModelProps> = ({
+  url,
+  position = [0, 0, 0],
+  fitSize,
+  scale,
+  anchorOrigin = true,
+}) => {
   const [loaded, setLoaded] = useState<{ url: string; model: Group } | null>(null)
 
   useEffect(() => {
@@ -23,11 +31,15 @@ export const GLBModel: FC<GLBModelProps> = ({ url, position = [0, 0, 0], fitSize
         if (!mesh.isMesh || !mesh.material) return
         mesh.material = Array.isArray(mesh.material) ? mesh.material.map((material) => material.clone()) : mesh.material.clone()
       })
-      if (fitSize) {
+      if (scale !== undefined) {
+        instance.scale.setScalar(scale)
+      } else if (fitSize) {
         const bounds = new Box3().setFromObject(instance)
         const size = bounds.getSize(new Vector3())
         const maxDimension = Math.max(size.x, size.y, size.z) || 1
         instance.scale.setScalar(fitSize / maxDimension)
+      }
+      if (anchorOrigin) {
         const fitted = new Box3().setFromObject(instance)
         const center = fitted.getCenter(new Vector3())
         instance.position.set(-center.x, -fitted.min.y, -center.z)
@@ -43,8 +55,12 @@ export const GLBModel: FC<GLBModelProps> = ({ url, position = [0, 0, 0], fitSize
         }
       })
     }
-  }, [url, fitSize])
+  }, [url, fitSize, scale, anchorOrigin])
 
   const model = loaded?.url === url ? loaded.model : null
-  return model ? <primitive object={model} position={position} /> : null
+  return model ? (
+    <group position={position}>
+      <primitive object={model} />
+    </group>
+  ) : null
 }
