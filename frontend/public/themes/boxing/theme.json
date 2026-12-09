@@ -1,0 +1,16 @@
+{
+  "theme_id": "boxing",
+  "name": "Boxing Championship",
+  "description": "The board is the Boxing Championship arena.",
+  "assets": {
+    "board": "board/board.glb",
+    "pieces": {
+      "king": "pieces/king.glb",
+      "queen": "pieces/queen.glb",
+      "rook": "pieces/rook.glb",
+      "bishop": "pieces/bishop.glb",
+      "knight": "pieces/knight.glb",
+      "pawn": "pieces/pawn.glb"
+    }
+  }
+}
