@@ -18,6 +18,7 @@ class PlayerProfileSerializer(serializers.ModelSerializer):
             'username',
             'nickname',
             'avatar',
+            'equipped_theme_id',
             'persistent_coins',
             'rating_elo',
             'normal_rating',

@@ -14,12 +14,17 @@ export const BOXING_THEME: ThemeManifest = {
   name: 'Boxing Championship',
   description: 'A boxing arena theme.',
   assets: {
-    // The board model also serves as the theme's arena/environment asset.
-    board: assets('boxing', 'board/board.glb'),
+    board: assets('boxing', 'Board.glb'),
     pieces: {
-      king: assets('boxing', 'pieces/king.glb'), queen: assets('boxing', 'pieces/queen.glb'),
-      rook: assets('boxing', 'pieces/rook.glb'), bishop: assets('boxing', 'pieces/bishop.glb'),
-      knight: assets('boxing', 'pieces/knight.glb'), pawn: assets('boxing', 'pieces/pawn.glb'),
+      king: '', queen: '', rook: '', bishop: '', knight: '', pawn: '',
+    },
+    teamPieces: {
+      king: { blue: assets('boxing', 'Blue_King.glb'), red: assets('boxing', 'Red_King.glb') },
+      queen: { blue: assets('boxing', 'Blue_Queen.glb'), red: assets('boxing', 'Red_Queen.glb') },
+      rook: { blue: assets('boxing', 'Blue_Rook.glb'), red: assets('boxing', 'Red_Rook.glb') },
+      bishop: { blue: assets('boxing', 'Blue_Bishop.glb'), red: assets('boxing', 'Red_Bishop.glb') },
+      knight: { blue: assets('boxing', 'Blue_Knight.glb'), red: assets('boxing', 'Red_Knight.glb') },
+      pawn: { blue: assets('boxing', 'Blue_pawn.glb'), red: assets('boxing', 'Red_pawn.glb') },
     },
   },
 }

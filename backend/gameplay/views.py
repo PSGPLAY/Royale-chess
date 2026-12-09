@@ -120,6 +120,11 @@ class MatchmakeView(APIView):
                     p1_role = 'b'
                     p2_role = 'w'
 
+                p1_theme = getattr(getattr(p1_user, 'profile', None), 'equipped_theme_id', 'classic-code') if p1_user else 'classic-code'
+                p2_theme = getattr(getattr(p2_user, 'profile', None), 'equipped_theme_id', 'classic-code') if p2_user else 'classic-code'
+                matched.white_theme_id = p1_theme if p1_role == 'w' else p2_theme
+                matched.black_theme_id = p1_theme if p1_role == 'b' else p2_theme
+
                 matched.status = 'active'
                 matched.clock_started_at = timezone.now()
                 matched.save()
@@ -158,6 +163,7 @@ class MatchmakeView(APIView):
 
         match = Match.objects.create(
             mode=mode,
+            white_theme_id=getattr(getattr(user, 'profile', None), 'equipped_theme_id', 'classic-code') if user else 'classic-code',
             fen=starting_fen,
             turn='w',
             white_player=user,
@@ -216,6 +222,8 @@ class CreateMatchView(APIView):
 
         match = Match.objects.create(
             mode=mode,
+            white_theme_id=(getattr(getattr(user, 'profile', None), 'equipped_theme_id', 'classic-code') if play_as == 'w' and user else 'classic-code'),
+            black_theme_id=(getattr(getattr(user, 'profile', None), 'equipped_theme_id', 'classic-code') if play_as == 'b' and user else 'classic-code'),
             fen=starting_fen,
             turn='w',
             white_player=user if play_as == 'w' else None,

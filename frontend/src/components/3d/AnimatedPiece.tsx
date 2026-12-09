@@ -7,6 +7,10 @@ import { squareToWorld, TILE_HEIGHT } from '../../utils/boardCoordinates'
 import { ChessPiece } from './pieces'
 import { gameStore } from '../../state/gameStore'
 import type { AnimatingPiece } from '../../state/gameStore'
+import { useEquippedThemeId } from './themes/themeStore'
+import { BUILT_IN_THEMES } from './themes/registry'
+import { GLBModel } from './themes/GLBModel'
+import { useMultiplayerStore } from '../../state/multiplayerStore'
 
 interface AnimatedPieceProps {
   piece: PlacedChessPiece
@@ -26,6 +30,22 @@ export const AnimatedPiece: FC<AnimatedPieceProps> = ({
   isSelected,
   animatingPiece,
 }) => {
+  const themeId = useEquippedThemeId()
+  const { isOnlineMatch, myRole, activeMatch } = useMultiplayerStore()
+  let visibleThemeId = themeId
+  if (isOnlineMatch && activeMatch?.status === 'active' && myRole && piece.color !== myRole) {
+    visibleThemeId = 'classic-code'
+  } else if (isOnlineMatch && activeMatch?.status === 'completed') {
+    visibleThemeId = activeMatch.winner === 'w'
+      ? activeMatch.white_theme_id
+      : activeMatch.winner === 'b'
+        ? activeMatch.black_theme_id
+        : 'classic-code'
+  }
+  const theme = BUILT_IN_THEMES.find((item) => item.theme_id === visibleThemeId)
+  const pieceName = ({ k: 'king', q: 'queen', r: 'rook', b: 'bishop', n: 'knight', p: 'pawn' } as const)[piece.type]
+  const team = piece.color === 'w' ? 'blue' : 'red'
+  const modelUrl = theme?.assets.teamPieces?.[pieceName]?.[team] || theme?.assets.pieces[pieceName]
   const groupRef = useRef<THREE.Group>(null)
   const isMoving = animatingPiece?.pieceId === piece.id
 
@@ -64,12 +84,12 @@ export const AnimatedPiece: FC<AnimatedPieceProps> = ({
         gameStore.handleSquareClick(piece.square)
       }}
     >
-      <ChessPiece
+      {modelUrl ? <GLBModel url={modelUrl} fitSize={1.05} /> : <ChessPiece
         type={piece.type}
         color={piece.color}
         position={[0, 0, 0]}
         isSelected={false} // Position handled at group level
-      />
+      />}
     </group>
   )
 }

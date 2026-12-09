@@ -77,6 +77,7 @@ export interface UserProfileData {
   username: string
   nickname: string
   avatar: string
+  equipped_theme_id: string
   persistent_coins: number
   rating_elo: number
   normal_rating: number
@@ -132,6 +133,8 @@ export interface FriendsListResponse {
 export interface MatchData {
   id: string
   mode: string
+  white_theme_id: string
+  black_theme_id: string
   status: 'waiting' | 'active' | 'completed' | 'abandoned'
   white_player: number | null
   black_player: number | null
@@ -256,7 +259,7 @@ class ApiClient {
     return this.request<UserProfileData>(`/api/auth/players/${encodeURIComponent(username)}/`)
   }
 
-  async updateProfile(updates: { nickname?: string; avatar?: string }): Promise<UserProfileData> {
+  async updateProfile(updates: { nickname?: string; avatar?: string; equipped_theme_id?: string }): Promise<UserProfileData> {
     return this.request<UserProfileData>('/api/auth/profile/', {
       method: 'PATCH',
       body: JSON.stringify(updates),

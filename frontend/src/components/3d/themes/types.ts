@@ -6,9 +6,9 @@ export interface ThemeManifest {
   description?: string
   thumbnail_url?: string
   assets: {
-    arena?: string
     board?: string
     pieces: Record<ThemePiece, string>
+    teamPieces?: Record<ThemePiece, { red: string; blue: string }>
     effects?: Record<string, string>
   }
 }

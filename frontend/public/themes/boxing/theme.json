@@ -3,14 +3,14 @@
   "name": "Boxing Championship",
   "description": "The board is the Boxing Championship arena.",
   "assets": {
-    "board": "board/board.glb",
+    "board": "Board.glb",
     "pieces": {
-      "king": "pieces/king.glb",
-      "queen": "pieces/queen.glb",
-      "rook": "pieces/rook.glb",
-      "bishop": "pieces/bishop.glb",
-      "knight": "pieces/knight.glb",
-      "pawn": "pieces/pawn.glb"
+      "king": "Red_King.glb",
+      "queen": "Red_Queen.glb",
+      "rook": "Red_Rook.glb",
+      "bishop": "Red_Bishop.glb",
+      "knight": "Red_Knight.glb",
+      "pawn": "Red_pawn.glb"
     }
   }
 }

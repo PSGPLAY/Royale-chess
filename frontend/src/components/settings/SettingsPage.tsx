@@ -10,6 +10,8 @@ import { navigationStore, useNavigationStore } from '../../state/appNavigationSt
 import { audioSettingsStore, useAudioSettings } from '../../audio/audioSettingsStore'
 import { audioEngine } from '../../audio/audioEngine'
 import { api } from '../../api/client'
+import { getEquippedThemeId, setEquippedThemeId } from '../3d/themes/themeStore'
+import { BUILT_IN_THEMES } from '../3d/themes/registry'
 
 type SettingsTab = 'profile' | 'theme' | 'audio' | 'gameplay' | 'account' | 'notifications'
 
@@ -95,8 +97,17 @@ export const SettingsPage: FC = () => {
   // Theme states
   const [boardTheme, setBoardTheme] = useState(savedInitial.boardTheme || 'sunken_galleon')
   const [pieceCarving, setPieceCarving] = useState(savedInitial.pieceCarving || 'nautical')
+  const [equippedTheme, setEquippedTheme] = useState(() => getEquippedThemeId())
   const [uiHue, setUiHue] = useState(savedInitial.uiHue || 'gold')
   const [contrastDepth, setContrastDepth] = useState(savedInitial.contrastDepth ?? 92)
+
+  useEffect(() => {
+    const unsubscribe = authStore.subscribe(() => {
+      const profileTheme = authStore.getState().user?.equipped_theme_id
+      if (profileTheme) setEquippedTheme(profileTheme)
+    })
+    return () => { unsubscribe() }
+  }, [])
 
   // Audio states
   const [masterVol, setMasterVol] = useState(Math.round(audioSettings.masterVolume * 100))
@@ -233,6 +244,7 @@ export const SettingsPage: FC = () => {
 
     try {
       localStorage.setItem('rc_user_settings', JSON.stringify(settingsPayload))
+      setEquippedThemeId(equippedTheme)
       localStorage.setItem('rc_user_avatar', avatarImage)
 
       audioSettingsStore.setVolume(masterVol / 100)
@@ -240,16 +252,13 @@ export const SettingsPage: FC = () => {
       audioSettingsStore.setSfxVolume(sfxVol / 100)
 
       if (isAuthenticated && user) {
-        await api.updateProfile({
+        const updatedProfile = await api.updateProfile({
           nickname: displayName.trim(),
           avatar: avatarImage,
-        }).catch(() => {})
-
-        authStore.updateUser({
-          ...user,
-          nickname: displayName.trim(),
-          avatar: avatarImage,
+          equipped_theme_id: equippedTheme,
         })
+
+        authStore.updateUser(updatedProfile)
       }
 
       showToast('Settings saved successfully!')
@@ -688,6 +697,22 @@ export const SettingsPage: FC = () => {
                   <p className="rc-pane-sub">
                     Customize your tactical board surfaces, pieces, and illuminated ambiance.
                   </p>
+
+                  <span className="rc-avi-section-lbl" style={{ marginTop: 14 }}>3D COLLECTION</span>
+                  <div className="rc-board-themes-grid">
+                    {BUILT_IN_THEMES.map((theme) => (
+                      <button
+                        type="button"
+                        key={theme.theme_id}
+                        className={`rc-board-theme-card ${equippedTheme === theme.theme_id ? 'selected' : ''}`}
+                        onClick={() => setEquippedTheme(theme.theme_id)}
+                      >
+                        <h5 className="rc-btheme-name">{theme.name}</h5>
+                        <span className="rc-btheme-desc">{theme.description || 'Use the built-in 3D pieces.'}</span>
+                        {equippedTheme === theme.theme_id && <span className="rc-board-active-tag">Selected</span>}
+                      </button>
+                    ))}
+                  </div>
 
                   <span className="rc-avi-section-lbl" style={{ marginTop: 14 }}>TACTICAL BOARD MATRIX</span>
                   <div className="rc-board-themes-grid">

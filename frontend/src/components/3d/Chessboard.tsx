@@ -13,12 +13,22 @@ import {
 import { useGameStore } from '../../state/gameStore'
 import { useBoardStore } from '../../state/boardStore'
 import { useRoyalModeStore } from '../../royal/royalModeStore'
+import { useEquippedThemeId } from './themes/themeStore'
+import { BUILT_IN_THEMES } from './themes/registry'
+import { GLBModel } from './themes/GLBModel'
+import { useMultiplayerStore } from '../../state/multiplayerStore'
 
 export const Chessboard: FC = () => {
   const squares = useMemo(() => generateBoardSquares(), [])
   const { pieces, selectedSquare, validMoves, lastMove, animatingPiece } = useGameStore()
   const { showLabels } = useBoardStore()
   const { placementSquares, selectedShopPiece } = useRoyalModeStore()
+  const equippedThemeId = useEquippedThemeId()
+  const { isOnlineMatch, activeMatch } = useMultiplayerStore()
+  const themeId = isOnlineMatch && activeMatch?.status === 'completed'
+    ? (activeMatch.winner === 'w' ? activeMatch.white_theme_id : activeMatch.winner === 'b' ? activeMatch.black_theme_id : 'classic-code')
+    : equippedThemeId
+  const theme = BUILT_IN_THEMES.find((item) => item.theme_id === themeId)
 
   // Squares occupied by pieces
   const occupiedSquares = useMemo(() => new Set(pieces.map((p) => p.square)), [pieces])
@@ -26,7 +36,9 @@ export const Chessboard: FC = () => {
   return (
     <group position={[0, 0, 0]}>
       {/* 1. Surrounding 3D Environment (Dock, sand, posts, barrels, ropes, cutlass) */}
-      <BoardEnvironment />
+      {theme?.theme_id === 'boxing' && theme.assets.board
+        ? <GLBModel url={theme.assets.board} fitSize={BOARD_SIZE + 1.2} position={[0, -0.3, 0]} />
+        : <BoardEnvironment />}
 
       {/* 2. Solid Wooden Board Frame Tray */}
       <mesh position={[0, TILE_HEIGHT / 2 - 0.05, 0]} receiveShadow castShadow>

@@ -8,6 +8,7 @@ class PlayerProfile(models.Model):
     user = models.OneToOneField(User, on_delete=models.CASCADE, related_name='profile')
     nickname = models.CharField(max_length=50, blank=True)
     avatar = models.TextField(blank=True, default='pirate_captain')
+    equipped_theme_id = models.CharField(max_length=50, default='classic-code')
     
     # Persistent account currency (for purchasing cosmetic skins, boards, pieces)
     persistent_coins = models.PositiveIntegerField(default=100)

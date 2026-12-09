@@ -31,6 +31,8 @@ class Match(models.Model):
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     mode = models.CharField(max_length=30, choices=MODE_CHOICES, default='royale')
+    white_theme_id = models.CharField(max_length=50, default='classic-code')
+    black_theme_id = models.CharField(max_length=50, default='classic-code')
     
     # Participants
     white_player = models.ForeignKey(

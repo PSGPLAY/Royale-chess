@@ -32,6 +32,8 @@ class MatchSerializer(serializers.ModelSerializer):
         fields = [
             'id',
             'mode',
+            'white_theme_id',
+            'black_theme_id',
             'status',
             'white_player',
             'black_player',

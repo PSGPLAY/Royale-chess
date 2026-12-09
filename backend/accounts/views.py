@@ -126,6 +126,7 @@ class ProfileView(APIView):
         profile = get_or_create_profile(request.user)
         nickname = request.data.get('nickname')
         avatar = request.data.get('avatar')
+        equipped_theme_id = request.data.get('equipped_theme_id')
 
         if nickname is not None:
             cleaned_nickname = str(nickname).strip()
@@ -143,6 +144,11 @@ class ProfileView(APIView):
                     status=status.HTTP_400_BAD_REQUEST,
                 )
             profile.avatar = cleaned_avatar
+        if equipped_theme_id is not None:
+            theme_id = str(equipped_theme_id).strip()
+            if theme_id not in ('classic-code', 'boxing'):
+                return Response({'error': 'That theme is not available.'}, status=status.HTTP_400_BAD_REQUEST)
+            profile.equipped_theme_id = theme_id
 
         profile.save()
         serializer = PlayerProfileSerializer(profile)
