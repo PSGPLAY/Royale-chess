@@ -2,11 +2,11 @@ import type { FC } from 'react'
 import { useState, useEffect, useCallback, useRef } from 'react'
 import {
   ArrowLeft, Trophy, LogOut, Crown, Shield,
-  Calendar, Eye, Swords, UserPlus, MessageSquare,
+  Calendar, Eye, Swords, UserPlus,
   Clock, Flame, Users,
-  CheckCircle2, Download, Search,
+  CheckCircle2, Search,
   Compass, Coins, User, UserCheck, UserX,
-  X, Check, ExternalLink,
+  X, Check, ExternalLink, Share2, Play, BarChart3,
 } from 'lucide-react'
 import { useAuthStore, authStore } from '../../state/authStore'
 import { navigationStore, useNavigationStore } from '../../state/appNavigationStore'
@@ -92,8 +92,7 @@ export const ProfilePage: FC = () => {
   // Matches and Leaderboard
   const [matchHistory, setMatchHistory] = useState<MatchData[]>([])
   const [leaderboard, setLeaderboard] = useState<UserProfileData[]>([])
-  const [activeHistoryFilter, setActiveHistoryFilter] = useState<'all' | 'royale' | 'classic' | 'tournaments'>('all')
-  const [activeAnalyticsFilter, setActiveAnalyticsFilter] = useState<'30D' | '90D' | '1Y' | 'ALL'>('90D')
+  const [activeHistoryFilter, setActiveHistoryFilter] = useState<'all' | 'royale' | 'classic'>('all')
   const [failedAvatarUrl, setFailedAvatarUrl] = useState<string | null>(null)
 
   const showRankingsModal = profileTab === 'leaderboard'
@@ -303,6 +302,22 @@ export const ProfilePage: FC = () => {
     await authStore.logout()
   }
 
+  const handleCopyProfileLink = async () => {
+    audioEngine.playButtonClick()
+    const targetUsername = isViewingOther ? viewingUsername : user?.username
+    if (!targetUsername) {
+      authStore.openAuthModal()
+      return
+    }
+    const url = `${window.location.origin}/${targetUsername}`
+    try {
+      await navigator.clipboard.writeText(url)
+      showToast(`Copied profile link: /${targetUsername}`)
+    } catch {
+      showToast(`Profile URL: /${targetUsername}`)
+    }
+  }
+
   // Convert real matches to engagement items filtered by activeHistoryFilter
   const filteredMatches = matchHistory.filter((m) => {
     const isRoyale = m.mode.includes('royale')
@@ -339,112 +354,107 @@ export const ProfilePage: FC = () => {
   return (
     <div className="rc-profile-screen">
 
-      {/* ═══════════════ 1. TOP HEADER (Matches Landing Page) ════════════ */}
-      <header className="landing-header profile-landing-header">
-        <div
-          className="landing-brand"
-          onClick={() => navigationStore.returnToLanding()}
-          style={{ cursor: 'pointer' }}
-          title="Return to lobby"
-        >
-          <div className="brand-logo-icon">
-            <Crown size={22} className="crown-icon" />
-          </div>
-          <div className="brand-text-group">
-            <h1 className="brand-title">ROYAL CHESS</h1>
-            <span className="brand-tag">STRATEGY &amp; CLASSIC</span>
-          </div>
-        </div>
-
-        <nav className="landing-nav">
-          <button
-            className="nav-item nav-item-play"
-            onClick={() => navigationStore.returnToLanding()}
-          >
-            Play
-          </button>
-          <button
-            className="nav-item nav-item-pvp"
-            onClick={() => navigationStore.returnToLanding()}
-          >
-            Pass &amp; Play
-          </button>
-          <button
-            className="nav-item nav-item-settings"
-            onClick={() => navigationStore.openSettingsPage()}
-          >
-            Settings
-          </button>
-
-          {/* Profile / Auth Pill */}
-          {isAuthenticated && user ? (
+      {/* ═══════════════ 1. TOP HEADER (Matches Homepage & Settings) ═════ */}
+      <header className="rc-home-header">
+        <div className="rc-home-header-inner">
+          <div className="rc-home-header-left">
             <div
-              className={`nav-profile-pill ${!isViewingOther ? 'active-nav-pill' : ''}`}
-              onClick={() => navigationStore.openProfilePage('overview')}
-              title="View my profile"
-              style={{ cursor: 'pointer' }}
+              className="rc-home-brand"
+              onClick={() => navigationStore.returnToLanding()}
+              title="Return to lobby"
             >
-              <div className="nav-avatar">
-                {user.avatar && (user.avatar.startsWith('data:') || user.avatar.startsWith('/') || user.avatar.startsWith('http')) ? (
-                  <img src={user.avatar} alt="Avatar" className="nav-avatar-img" />
-                ) : (
-                  '👤'
-                )}
+              <div className="rc-home-brand-icon">
+                <Crown size={20} strokeWidth={2.4} />
               </div>
-              <div className="nav-user-info">
-                <span className="nav-nickname">{user.nickname || user.username}</span>
-                <div className="nav-stats-row">
-                  <span className="nav-elo">
-                    <Trophy size={11} /> {user.rating_elo}
-                  </span>
-                  <span className="nav-coins">
-                    <Coins size={11} /> {user.persistent_coins}
-                  </span>
-                </div>
-              </div>
+              <span className="rc-home-brand-title">Royal Chess</span>
             </div>
-          ) : (
-            <div className="nav-guest-group">
-              <div
-                className="nav-guest-pill"
-                onClick={() => navigationStore.openProfilePage('overview')}
-                title="View Guest Session"
-                style={{ cursor: 'pointer' }}
-              >
-                <span className="guest-badge-dot" />
-                <span>{getGuestDisplayName()}</span>
-              </div>
+
+            <nav className="rc-home-nav">
               <button
-                className="btn-nav-auth"
+                className="rc-home-nav-link"
+                onClick={() => navigationStore.returnToLanding()}
+              >
+                Play
+              </button>
+              <button
+                className="rc-home-nav-link"
+                onClick={() => navigationStore.returnToLanding()}
+              >
+                Pass &amp; Play
+              </button>
+              <button
+                className="rc-home-nav-link"
+                onClick={() => navigationStore.openSettingsPage()}
+              >
+                Settings
+              </button>
+            </nav>
+          </div>
+
+          <div className="rc-home-header-right">
+            {isAuthenticated && user ? (
+              <>
+                <div className="rc-home-coins-pill" title="Coins">
+                  <Coins size={15} className="rc-home-coin-icon" />
+                  <span>{user.persistent_coins.toLocaleString()} Coins</span>
+                </div>
+                <div className="rc-home-coins-pill" title="Wins">
+                  <Trophy size={15} className="rc-home-coin-icon" />
+                  <span>{user.wins} Trophies</span>
+                </div>
+              </>
+            ) : (
+              <div className="rc-home-coins-pill" title="Guest Coins">
+                <Coins size={15} className="rc-home-coin-icon" />
+                <span>0 Coins</span>
+              </div>
+            )}
+
+            <button
+              className="rc-settings-lobby-icon-btn"
+              onClick={() => navigationStore.returnToLanding()}
+              title="Return to Main Menu"
+              aria-label="Return to Main Menu"
+            >
+              <ArrowLeft size={16} />
+            </button>
+
+            {isAuthenticated && user ? (
+              <>
+                <button
+                  className="rc-home-user-pill"
+                  onClick={() => navigationStore.openProfilePage('overview')}
+                  title="View my profile"
+                >
+                  <span className="rc-home-user-avatar">
+                    {isRenderableAvatar(user.avatar) ? (
+                      <img src={user.avatar} alt="Avatar" />
+                    ) : (
+                      (user.nickname || user.username).charAt(0).toUpperCase()
+                    )}
+                  </span>
+                  <span className="rc-home-user-name">{user.nickname || user.username}</span>
+                </button>
+                <button
+                  className="rc-profile-logout-btn"
+                  onClick={handleLogout}
+                  title="Log Out"
+                  aria-label="Log Out"
+                >
+                  <LogOut size={15} />
+                </button>
+              </>
+            ) : (
+              <button
+                className="rc-home-login-btn"
                 onClick={() => authStore.openAuthModal()}
               >
                 <User size={14} />
                 <span>Log In</span>
               </button>
-            </div>
-          )}
-
-          {/* Return to Lobby action button */}
-          <button
-            className="btn-nav-lobby"
-            onClick={() => navigationStore.returnToLanding()}
-            title="Return to Main Menu"
-          >
-            <ArrowLeft size={14} />
-            <span>Lobby</span>
-          </button>
-
-          {/* Log Out button if authenticated */}
-          {isAuthenticated && (
-            <button
-              className="btn-nav-logout"
-              onClick={handleLogout}
-              title="Log Out"
-            >
-              <LogOut size={14} />
-            </button>
-          )}
-        </nav>
+            )}
+          </div>
+        </div>
       </header>
 
       {/* ═══════════════ MAIN SCROLLABLE CONTAINER ═════════════════════════ */}
@@ -510,12 +520,20 @@ export const ProfilePage: FC = () => {
             <section className="rc-hero-card">
               {/* Status badges top-right */}
               <div className="rc-hero-status-row">
-                <span className="rc-status-pill rc-status-online">
-                  <span className="rc-online-dot" /> Online now
-                </span>
-                <span className="rc-status-pill rc-status-verified">
-                  <CheckCircle2 size={13} /> Verified Player
-                </span>
+                {!isViewingOther && (
+                  <span className="rc-status-pill rc-status-online">
+                    <span className="rc-online-dot" /> Online now
+                  </span>
+                )}
+                {isViewingOther || isAuthenticated ? (
+                  <span className="rc-status-pill rc-status-verified">
+                    <CheckCircle2 size={13} /> Registered Player
+                  </span>
+                ) : (
+                  <span className="rc-status-pill rc-status-guest">
+                    <User size={13} /> Guest Session
+                  </span>
+                )}
               </div>
 
               <div className="rc-hero-main-content">
@@ -534,8 +552,8 @@ export const ProfilePage: FC = () => {
                     )}
                     {/* Matches badge */}
                     <div className="rc-hero-lvl-badge">{totalBattles} GAMES</div>
-                    {/* Green online dot */}
-                    <div className="rc-hero-avi-online" />
+                    {/* Green online dot for current user */}
+                    {!isViewingOther && <div className="rc-hero-avi-online" />}
                   </div>
                 </div>
 
@@ -544,13 +562,20 @@ export const ProfilePage: FC = () => {
                   <div className="rc-hero-name-heading">
                     <h1 className="rc-hero-username">{displayName}</h1>
                     <span className="rc-hero-title-tag">
-                      {Math.max(royaleElo, normalElo) >= 1500 ? 'MASTER' : 'PLAYER'}
+                      {!isViewingOther && !isAuthenticated
+                        ? 'GUEST'
+                        : Math.max(royaleElo, normalElo) >= 1500
+                          ? 'MASTER'
+                          : 'PLAYER'}
                     </span>
                   </div>
 
-
                   <p className="rc-hero-motto">
-                    Chess player • Enjoys Royale and classic chess.
+                    {!isViewingOther && !isAuthenticated
+                      ? 'Playing as a guest. Sign in to save ELO ratings, coins, and match history.'
+                      : activeProfile?.username
+                        ? `@${activeProfile.username} • Royale & Classic 8×8 Chess`
+                        : 'Royal Chess player • Royale and classic 8×8 chess.'}
                   </p>
 
                   <div className="rc-hero-meta-row">
@@ -563,6 +588,11 @@ export const ProfilePage: FC = () => {
                     <span className="rc-hero-meta-item rc-meta-gold">
                       <Trophy size={13} /> Rank {rankGlobal} Global
                     </span>
+                    {!isViewingOther && isAuthenticated && user && (
+                      <span className="rc-hero-meta-item rc-meta-gold">
+                        <Coins size={13} /> {user.persistent_coins.toLocaleString()} Coins
+                      </span>
+                    )}
                   </div>
                 </div>
 
@@ -572,10 +602,10 @@ export const ProfilePage: FC = () => {
                     <button
                       className="rc-btn-duel"
                       onClick={() => navigationStore.returnToLanding()}
-                      title={`Challenge ${displayName} to a match`}
+                      title={isViewingOther ? `Play a match` : `Start a match`}
                     >
                       <Swords size={16} />
-                      <span>Challenge to Match</span>
+                      <span>{isViewingOther ? 'Challenge to Match' : 'Play Match'}</span>
                     </button>
 
                     {/* Friend button: changes dynamically when looking at other users */}
@@ -616,13 +646,14 @@ export const ProfilePage: FC = () => {
                       </>
                     )}
 
-                    {!isViewingOther && (
+                    {!isViewingOther && isAuthenticated && (
                       <button
                         className="rc-btn-secondary"
                         onClick={() => {
                           setAlliesTab('search')
-                          const searchBox = document.getElementById('player-search-box')
-                          searchBox?.focus()
+                          window.setTimeout(() => {
+                            document.getElementById('player-search-box')?.focus()
+                          }, 50)
                         }}
                       >
                         <UserPlus size={15} />
@@ -630,16 +661,32 @@ export const ProfilePage: FC = () => {
                       </button>
                     )}
 
-                    <button className="rc-btn-secondary">
-                      <MessageSquare size={15} />
-                      <span>Message</span>
-                    </button>
+                    {!isViewingOther && !isAuthenticated && (
+                      <button
+                        className="rc-btn-secondary rc-btn-add-friend"
+                        onClick={() => authStore.openAuthModal()}
+                      >
+                        <User size={15} />
+                        <span>Sign In</span>
+                      </button>
+                    )}
+
+                    {(isViewingOther || isAuthenticated) && (
+                      <button
+                        className="rc-btn-secondary"
+                        onClick={handleCopyProfileLink}
+                        title="Copy shareable profile link"
+                      >
+                        <Share2 size={15} />
+                        <span>Share</span>
+                      </button>
+                    )}
                   </div>
                 </div>
               </div>
             </section>
 
-            {/* ════════════ 3. FOUR MODE STAT CARDS ═══════════════════════════ */}
+            {/* ════════════ 3. MODE STAT CARDS ═══════════════════════════════ */}
             <section className="rc-modes-grid">
               {/* Card 1: Royale */}
               <div className="rc-mode-card rc-card-royale">
@@ -652,13 +699,13 @@ export const ProfilePage: FC = () => {
                     </div>
                   </div>
                   <span className="rc-mode-tag rc-tag-gold">
-                    {activeProfile?.royale_global_rank ? `#${activeProfile.royale_global_rank}` : 'RANKED'}
+                    {activeProfile?.royale_global_rank ? `Rank #${activeProfile.royale_global_rank}` : 'RANKED'}
                   </span>
                 </div>
 
                 <div className="rc-mode-stats-row">
                   <div className="rc-mode-main-number">
-                    <span className="rc-rating-val">{royaleElo.toLocaleString()}</span>
+                    <span className="rc-rating-val">{royaleElo > 0 ? royaleElo.toLocaleString() : '—'}</span>
                     <span className="rc-rating-trend rc-trend-neutral">ELO</span>
                   </div>
                   <div className="rc-mode-peak-info">
@@ -667,18 +714,11 @@ export const ProfilePage: FC = () => {
                   </div>
                 </div>
 
-                {/* Sparkline curve */}
-                <div className="rc-mode-sparkline">
-                  <svg viewBox="0 0 200 45" className="rc-sparkline-svg">
-                    <path
-                      d="M 5,38 C 40,36 60,34 90,26 C 120,18 150,22 175,8 C 185,4 190,12 195,14"
-                      fill="none"
-                      stroke="#f59e0b"
-                      strokeWidth="2.5"
-                      strokeLinecap="round"
-                    />
-                    <circle cx="195" cy="14" r="3.5" fill="#f59e0b" />
-                  </svg>
+                <div className="rc-mode-tier-bar" aria-hidden="true">
+                  <div
+                    className="rc-mode-tier-fill rc-tier-gold"
+                    style={{ width: `${Math.min(100, Math.max(4, Math.round((royaleElo / 2000) * 100)))}%` }}
+                  />
                 </div>
 
                 <div className="rc-mode-card-footer">
@@ -698,13 +738,13 @@ export const ProfilePage: FC = () => {
                     </div>
                   </div>
                   <span className="rc-mode-tag rc-tag-blue">
-                    {activeProfile?.normal_global_rank ? `#${activeProfile.normal_global_rank}` : 'CLASSIC'}
+                    {activeProfile?.normal_global_rank ? `Rank #${activeProfile.normal_global_rank}` : 'CLASSIC'}
                   </span>
                 </div>
 
                 <div className="rc-mode-stats-row">
                   <div className="rc-mode-main-number">
-                    <span className="rc-rating-val">{normalElo.toLocaleString()}</span>
+                    <span className="rc-rating-val">{normalElo > 0 ? normalElo.toLocaleString() : '—'}</span>
                     <span className="rc-rating-trend rc-trend-neutral">ELO</span>
                   </div>
                   <div className="rc-mode-peak-info">
@@ -713,18 +753,11 @@ export const ProfilePage: FC = () => {
                   </div>
                 </div>
 
-                {/* Sparkline curve */}
-                <div className="rc-mode-sparkline">
-                  <svg viewBox="0 0 200 45" className="rc-sparkline-svg">
-                    <path
-                      d="M 5,30 C 50,30 80,32 110,24 C 140,16 160,20 195,18"
-                      fill="none"
-                      stroke="#38bdf8"
-                      strokeWidth="2.5"
-                      strokeLinecap="round"
-                    />
-                    <circle cx="195" cy="18" r="3.5" fill="#38bdf8" />
-                  </svg>
+                <div className="rc-mode-tier-bar" aria-hidden="true">
+                  <div
+                    className="rc-mode-tier-fill rc-tier-blue"
+                    style={{ width: `${Math.min(100, Math.max(4, Math.round((normalElo / 2000) * 100)))}%` }}
+                  />
                 </div>
 
                 <div className="rc-mode-card-footer">
@@ -732,7 +765,6 @@ export const ProfilePage: FC = () => {
                   <span className="rc-footer-wdl">{wins}W • {losses}L • {draws}D</span>
                 </div>
               </div>
-
             </section>
 
             {/* ════════════ 4. TWO-COLUMN DASHBOARD SECTION ═══════════════════ */}
@@ -741,110 +773,56 @@ export const ProfilePage: FC = () => {
               {/* ────── LEFT COLUMN (ANALYTICS & ENGAGEMENTS) ────── */}
               <div className="rc-dash-col-left">
 
-                {/* Rating statistics */}
+                {/* Rating & Performance */}
                 <div className="rc-dash-card rc-analytics-card">
                   <div className="rc-dash-card-header">
                     <div className="rc-dash-card-title">
-                      <Compass size={17} className="rc-title-gold-icon" />
-                      <span>Rating Statistics</span>
+                      <BarChart3 size={17} className="rc-title-gold-icon" />
+                      <span>Rating &amp; Performance</span>
                     </div>
-                    {/* Time filter buttons */}
-                    <div className="rc-pill-filter-group">
-                      {(['30D', '90D', '1Y', 'ALL'] as const).map((filter) => (
-                        <button
-                          key={filter}
-                          className={`rc-pill-filter-btn ${activeAnalyticsFilter === filter ? 'active' : ''}`}
-                          onClick={() => setActiveAnalyticsFilter(filter)}
-                        >
-                          {filter === '1Y' ? '1 Year' : filter === 'ALL' ? 'All Time' : filter}
-                        </button>
-                      ))}
-                    </div>
+                    <button
+                      className="rc-pill-filter-btn active"
+                      onClick={() => {
+                        fetchRankings()
+                        navigationStore.openProfilePage('leaderboard')
+                      }}
+                    >
+                      Global Rankings
+                    </button>
                   </div>
 
-                  {/* Subheader with legend */}
-                  <div className="rc-analytics-legend-row">
-                    <div className="rc-analytics-legends">
-                      <span className="rc-legend-item">
+                  {/* Mode Rating Comparison */}
+                  <div className="rc-rating-compare-box">
+                    <div className="rc-rating-compare-row">
+                      <div className="rc-rating-compare-label">
                         <span className="rc-legend-dot" style={{ background: '#f59e0b' }} />
-                        Royale ELO (Peak 1,310)
-                      </span>
-                      <span className="rc-legend-item">
-                        <span className="rc-legend-dot" style={{ background: '#38bdf8' }} />
-                        Classic ELO (Peak 1,205)
-                      </span>
-                    </div>
-                    <span className="rc-analytics-date-range">Mar 2024 - May 2024</span>
-                  </div>
-
-                  {/* High-fidelity Area Chart */}
-                  <div className="rc-chart-wrapper">
-                    <div className="rc-chart-y-axis">
-                      <span>1320</span>
-                      <span>1260</span>
-                      <span>1200</span>
-                      <span>1140</span>
-                    </div>
-
-                    <div className="rc-chart-canvas">
-                      <svg viewBox="0 0 540 140" preserveAspectRatio="none" className="rc-area-chart-svg">
-                        <defs>
-                          <linearGradient id="royaleGrad" x1="0" y1="0" x2="0" y2="1">
-                            <stop offset="0%" stopColor="#f59e0b" stopOpacity="0.45" />
-                            <stop offset="60%" stopColor="#d97706" stopOpacity="0.2" />
-                            <stop offset="100%" stopColor="#78350f" stopOpacity="0.0" />
-                          </linearGradient>
-                          <linearGradient id="classicGrad" x1="0" y1="0" x2="0" y2="1">
-                            <stop offset="0%" stopColor="#38bdf8" stopOpacity="0.2" />
-                            <stop offset="100%" stopColor="#0284c7" stopOpacity="0.0" />
-                          </linearGradient>
-                        </defs>
-
-                        {/* Subtle grid lines */}
-                        <line x1="0" y1="20" x2="540" y2="20" stroke="rgba(255,255,255,0.05)" strokeDasharray="3 3" />
-                        <line x1="0" y1="55" x2="540" y2="55" stroke="rgba(255,255,255,0.05)" strokeDasharray="3 3" />
-                        <line x1="0" y1="90" x2="540" y2="90" stroke="rgba(255,255,255,0.05)" strokeDasharray="3 3" />
-                        <line x1="0" y1="125" x2="540" y2="125" stroke="rgba(255,255,255,0.05)" strokeDasharray="3 3" />
-
-                        {/* Classic line (subtle blue baseline) */}
-                        <path
-                          d="M 0,110 C 90,105 180,102 270,98 C 360,94 450,92 540,90 L 540,140 L 0,140 Z"
-                          fill="url(#classicGrad)"
-                        />
-                        <path
-                          d="M 0,110 C 90,105 180,102 270,98 C 360,94 450,92 540,90"
-                          fill="none"
-                          stroke="#38bdf8"
-                          strokeWidth="1.8"
-                          strokeOpacity="0.75"
-                        />
-
-                        {/* Royale line (main glowing amber curve with peak badge) */}
-                        <path
-                          d="M 0,98 C 60,96 110,88 180,82 C 240,78 300,52 380,36 C 420,28 470,25 540,32 L 540,140 L 0,140 Z"
-                          fill="url(#royaleGrad)"
-                        />
-                        <path
-                          d="M 0,98 C 60,96 110,88 180,82 C 240,78 300,52 380,36 C 420,28 470,25 540,32"
-                          fill="none"
-                          stroke="#f59e0b"
-                          strokeWidth="2.8"
-                        />
-                      </svg>
-
-                      {/* Peak Rating Badge pinned above curve */}
-                      <div className="rc-chart-peak-pin" style={{ left: '68%', top: '15%' }}>
-                        <span>1,310 PEAK</span>
+                        <span>Royale Strategy</span>
                       </div>
+                      <div className="rc-rating-compare-track">
+                        <div
+                          className="rc-rating-compare-fill rc-fill-royale"
+                          style={{ width: `${Math.min(100, Math.max(4, Math.round((royaleElo / 2000) * 100)))}%` }}
+                        />
+                      </div>
+                      <span className="rc-rating-compare-val">
+                        {royaleElo > 0 ? `${royaleElo.toLocaleString()} ELO` : 'Unranked'}
+                      </span>
                     </div>
 
-                    <div className="rc-chart-x-axis">
-                      <span>Mar 01</span>
-                      <span>Mar 15</span>
-                      <span>Apr 01</span>
-                      <span>Apr 15</span>
-                      <span>May 01</span>
-                      <span>Today</span>
+                    <div className="rc-rating-compare-row">
+                      <div className="rc-rating-compare-label">
+                        <span className="rc-legend-dot" style={{ background: '#38bdf8' }} />
+                        <span>Normal 8×8 Chess</span>
+                      </div>
+                      <div className="rc-rating-compare-track">
+                        <div
+                          className="rc-rating-compare-fill rc-fill-classic"
+                          style={{ width: `${Math.min(100, Math.max(4, Math.round((normalElo / 2000) * 100)))}%` }}
+                        />
+                      </div>
+                      <span className="rc-rating-compare-val">
+                        {normalElo > 0 ? `${normalElo.toLocaleString()} ELO` : 'Unranked'}
+                      </span>
                     </div>
                   </div>
 
@@ -907,114 +885,9 @@ export const ProfilePage: FC = () => {
                     </div>
                   </div>
                 </div>
-
-                {/* Recent matches */}
-                <div id="recent-matches-section" className="rc-dash-card rc-engagements-card">
-                  <div className="rc-dash-card-header">
-                    <div className="rc-dash-card-title">
-                      <Swords size={17} className="rc-title-gold-icon" />
-                      <span>Recent Matches</span>
-                    </div>
-                    <div className="rc-pill-filter-group">
-                      <button
-                        className={`rc-pill-filter-btn ${activeHistoryFilter === 'all' ? 'active' : ''}`}
-                        onClick={() => setActiveHistoryFilter('all')}
-                      >
-                        All Modes
-                      </button>
-                      <button
-                        className={`rc-pill-filter-btn ${activeHistoryFilter === 'royale' ? 'active' : ''}`}
-                        onClick={() => setActiveHistoryFilter('royale')}
-                      >
-                        Royale Only
-                      </button>
-                      <button
-                        className={`rc-pill-filter-btn ${activeHistoryFilter === 'classic' ? 'active' : ''}`}
-                        onClick={() => setActiveHistoryFilter('classic')}
-                      >
-                        Classic 8×8
-                      </button>
-                      <button
-                        className={`rc-pill-filter-btn ${activeHistoryFilter === 'tournaments' ? 'active' : ''}`}
-                        onClick={() => setActiveHistoryFilter('tournaments')}
-                      >
-                        Tournaments
-                      </button>
-                    </div>
-                  </div>
-
-                  {/* Engagements list */}
-                  <div className="rc-engagements-list">
-                    {displayEngagements.length === 0 ? (
-                      <div className="rc-empty-requests-msg" style={{ padding: '20px 12px' }}>
-                        <span>
-                          {isViewingOther
-                            ? 'Match history is private to each player.'
-                            : 'No completed matches yet. Play an online game to record your match history.'}
-                        </span>
-                      </div>
-                    ) : (
-                      displayEngagements.map((item) => (
-                        <div key={item.id} className={`rc-engagement-row rc-eng-${item.result.toLowerCase()}`}>
-                          {/* W/L badge */}
-                          <div className="rc-eng-badge-cell">
-                            <span className={`rc-eng-res-badge rc-res-${item.result.toLowerCase()}`}>
-                              {item.result === 'D' ? '½' : item.result}
-                            </span>
-                          </div>
-
-                          {/* Opponent & match details */}
-                          <div className="rc-eng-opp-info">
-                            <div className="rc-eng-opp-name-row">
-                              <span className="rc-eng-opp-avi">{item.opponentAvatar}</span>
-                              <span className="rc-eng-opp-name">{item.opponentName}</span>
-                            </div>
-                            <div className="rc-eng-mode-sub">
-                              <span>{item.modeTitle}</span>
-                              <span>•</span>
-                              <span>{item.endReason}</span>
-                              <span>•</span>
-                              <span className="rc-fleet-side-txt">{item.sideLabel}</span>
-                            </div>
-                          </div>
-
-                          {/* Moves */}
-                          <div className="rc-eng-moves-cell">
-                            <span className="rc-eng-cell-sub">MOVES</span>
-                            <span className="rc-eng-moves-val">{item.moves} moves</span>
-                          </div>
-
-                          {/* Action buttons */}
-                          <div className="rc-eng-actions-cell">
-                            <button
-                              className="rc-eng-btn-download"
-                              title="Play Again"
-                              onClick={() => navigationStore.returnToLanding()}
-                            >
-                              <Download size={13} />
-                            </button>
-                          </div>
-                        </div>
-                      ))
-                    )}
-                  </div>
-
-                  {/* Global Rankings link */}
-                  <div className="rc-engagements-footer">
-                    <button
-                      className="rc-view-logbook-btn"
-                      onClick={() => {
-                        fetchRankings()
-                        navigationStore.openProfilePage('leaderboard')
-                      }}
-                    >
-                      View Global Rankings &gt;
-                    </button>
-                  </div>
-                </div>
               </div>
 
-              {/* ────── RIGHT COLUMN (PLAYER SEARCH & FRIENDS, TROPHIES) ────── */}
+              {/* ────── RIGHT COLUMN (PLAYER SEARCH & FRIENDS) ────── */}
               <div className="rc-dash-col-right">
 
                 {/* Player search and friend requests */}
@@ -1245,8 +1118,8 @@ export const ProfilePage: FC = () => {
                                   <span className="rc-ally-name">{friend.nickname || friend.username}</span>
                                   <span className="rc-ally-rating">{friend.royale_rating || friend.normal_rating} ELO</span>
                                 </div>
-                                <span className="rc-ally-status-txt rc-online-status">
-                                  Online and available
+                                <span className="rc-ally-status-txt">
+                                  @{friend.username} • {friend.win_rate}% Winrate
                                 </span>
                               </div>
 
@@ -1293,6 +1166,100 @@ export const ProfilePage: FC = () => {
 
               </div>
             </section>
+
+            {/* ════════════ 5. RECENT MATCHES FULL-WIDTH CARD ═════════════ */}
+            <section id="recent-matches-section" className="rc-dash-card rc-engagements-card">
+              <div className="rc-dash-card-header">
+                <div className="rc-dash-card-title">
+                  <Swords size={17} className="rc-title-gold-icon" />
+                  <span>Recent Matches</span>
+                </div>
+                <div className="rc-pill-filter-group">
+                  <button
+                    className={`rc-pill-filter-btn ${activeHistoryFilter === 'all' ? 'active' : ''}`}
+                    onClick={() => setActiveHistoryFilter('all')}
+                  >
+                    All Modes
+                  </button>
+                  <button
+                    className={`rc-pill-filter-btn ${activeHistoryFilter === 'royale' ? 'active' : ''}`}
+                    onClick={() => setActiveHistoryFilter('royale')}
+                  >
+                    Royale Only
+                  </button>
+                  <button
+                    className={`rc-pill-filter-btn ${activeHistoryFilter === 'classic' ? 'active' : ''}`}
+                    onClick={() => setActiveHistoryFilter('classic')}
+                  >
+                    Classic 8×8
+                  </button>
+                </div>
+              </div>
+
+              <div className="rc-engagements-list">
+                {displayEngagements.length === 0 ? (
+                  <div className="rc-empty-requests-msg" style={{ padding: '24px 12px' }}>
+                    <span>
+                      {isViewingOther
+                        ? 'Match history is private to each player.'
+                        : 'No completed matches yet. Play an online game to record your match history.'}
+                    </span>
+                  </div>
+                ) : (
+                  displayEngagements.map((item) => (
+                    <div key={item.id} className={`rc-engagement-row rc-eng-${item.result.toLowerCase()}`}>
+                      <div className="rc-eng-badge-cell">
+                        <span className={`rc-eng-res-badge rc-res-${item.result.toLowerCase()}`}>
+                          {item.result === 'D' ? '½' : item.result}
+                        </span>
+                      </div>
+
+                      <div className="rc-eng-opp-info">
+                        <div className="rc-eng-opp-name-row">
+                          <span className="rc-eng-opp-avi">{item.opponentAvatar}</span>
+                          <span className="rc-eng-opp-name">{item.opponentName}</span>
+                        </div>
+                        <div className="rc-eng-mode-sub">
+                          <span>{item.modeTitle}</span>
+                          <span>•</span>
+                          <span>{item.endReason}</span>
+                          <span>•</span>
+                          <span className="rc-fleet-side-txt">{item.sideLabel}</span>
+                        </div>
+                      </div>
+
+                      <div className="rc-eng-moves-cell">
+                        <span className="rc-eng-cell-sub">MOVES</span>
+                        <span className="rc-eng-moves-val">{item.moves} moves</span>
+                      </div>
+
+                      <div className="rc-eng-actions-cell">
+                        <button
+                          className="rc-eng-btn-download"
+                          title="Play Again"
+                          aria-label="Play Again"
+                          onClick={() => navigationStore.returnToLanding()}
+                        >
+                          <Play size={13} />
+                        </button>
+                      </div>
+                    </div>
+                  ))
+                )}
+              </div>
+
+              <div className="rc-engagements-footer">
+                <button
+                  className="rc-view-logbook-btn"
+                  onClick={() => {
+                    fetchRankings()
+                    navigationStore.openProfilePage('leaderboard')
+                  }}
+                >
+                  View Global Rankings &gt;
+                </button>
+              </div>
+            </section>
           </>
         )}
 
@@ -1302,14 +1269,12 @@ export const ProfilePage: FC = () => {
       <footer className="rc-page-footer">
         <div className="rc-footer-left">
           <Crown size={14} className="rc-footer-icon" />
-          <span>© 2024 Royal Chess. Classic chess and Royale mode.</span>
+          <span>© {new Date().getFullYear()} Royal Chess. Classic 8×8 &amp; Royale Mode.</span>
         </div>
         <div className="rc-footer-right">
           <span className="rc-footer-status">
-            <span className="rc-footer-online-dot" /> Players online
+            <span className="rc-footer-online-dot" /> Live Matchmaking Ready
           </span>
-          <span className="rc-footer-link">Fair Play</span>
-          <span className="rc-footer-link">Terms of Service</span>
         </div>
       </footer>
 

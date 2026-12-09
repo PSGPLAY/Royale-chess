@@ -288,94 +288,90 @@ export const SettingsPage: FC = () => {
   return (
     <div className="rc-settings-screen">
       {/* ═══════════════ TOP HEADER ═══════════════ */}
-      <header className="landing-header profile-landing-header">
-        <div
-          className="landing-brand"
-          onClick={() => navigationStore.returnToLanding()}
-          style={{ cursor: 'pointer' }}
-          title="Return to lobby"
-        >
-          <div className="brand-logo-icon">
-            <Crown size={22} className="crown-icon" />
-          </div>
-          <div className="brand-text-group">
-            <h1 className="brand-title">ROYAL CHESS</h1>
-            <span className="brand-tag">STRATEGY &amp; CLASSIC</span>
-          </div>
-        </div>
-
-        <nav className="landing-nav">
-          <button
-            className="nav-item nav-item-play"
-            onClick={() => navigationStore.returnToLanding()}
-          >
-            Play
-          </button>
-          <button
-            className="nav-item nav-item-pvp"
-            onClick={() => navigationStore.returnToLanding()}
-          >
-            Pass &amp; Play
-          </button>
-          <button
-            className="nav-item nav-item-settings active-gold-pill"
-            onClick={() => navigationStore.openSettingsPage(activeTab)}
-          >
-            Settings
-          </button>
-
-          {/* User Status / Auth Pill */}
-          {isAuthenticated && user ? (
+      <header className="rc-home-header">
+        <div className="rc-home-header-inner">
+          <div className="rc-home-header-left">
             <div
-              className="nav-profile-pill"
-              onClick={() => navigationStore.openProfilePage('overview')}
-              title="View Profile"
-              style={{ cursor: 'pointer' }}
+              className="rc-home-brand"
+              onClick={() => navigationStore.returnToLanding()}
+              title="Return to lobby"
             >
-              <div className="nav-avatar">
-                {user.avatar && (user.avatar.startsWith('data:') || user.avatar.startsWith('/') || user.avatar.startsWith('http')) ? (
-                  <img src={user.avatar} alt="Avatar" className="nav-avatar-img" />
-                ) : (
-                  '👤'
-                )}
+              <div className="rc-home-brand-icon">
+                <Crown size={20} strokeWidth={2.4} />
               </div>
-              <div className="nav-user-info">
-                <span className="nav-nickname">{user.nickname || user.username}</span>
-                <div className="nav-stats-row">
-                  <span className="nav-elo">
-                    <Trophy size={11} /> {user.rating_elo}
-                  </span>
-                  <span className="nav-coins">
-                    <Coins size={11} /> {user.persistent_coins}
-                  </span>
-                </div>
-              </div>
+              <span className="rc-home-brand-title">Royal Chess</span>
             </div>
-          ) : (
-            <div className="nav-guest-group">
-              <div className="nav-coins-badge">
-                <Coins size={13} className="rc-coin-icon" />
-                <span>{coins.toLocaleString()} GOLD</span>
-              </div>
+
+            <nav className="rc-home-nav">
               <button
-                className="btn-nav-auth"
+                className="rc-home-nav-link"
+                onClick={() => navigationStore.returnToLanding()}
+              >
+                Play
+              </button>
+              <button
+                className="rc-home-nav-link"
+                onClick={() => navigationStore.returnToLanding()}
+              >
+                Pass &amp; Play
+              </button>
+              <button
+                className="rc-home-nav-link active"
+                onClick={() => navigationStore.openSettingsPage(activeTab)}
+              >
+                Settings
+              </button>
+            </nav>
+          </div>
+
+          <div className="rc-home-header-right">
+            <div className="rc-home-coins-pill" title="Coins">
+              <Coins size={15} className="rc-home-coin-icon" />
+              <span>{coins.toLocaleString()} Coins</span>
+            </div>
+
+            {isAuthenticated && user && (
+              <div className="rc-home-coins-pill" title="Wins">
+                <Trophy size={15} className="rc-home-coin-icon" />
+                <span>{user.wins} Trophies</span>
+              </div>
+            )}
+
+            <button
+              className="rc-settings-lobby-icon-btn"
+              onClick={() => navigationStore.returnToLanding()}
+              title="Return to Lobby"
+              aria-label="Return to Lobby"
+            >
+              <ArrowLeft size={16} />
+            </button>
+
+            {isAuthenticated && user ? (
+              <button
+                className="rc-home-user-pill"
+                onClick={() => navigationStore.openProfilePage('overview')}
+                title="View Profile"
+              >
+                <span className="rc-home-user-avatar">
+                  {user.avatar && (user.avatar.startsWith('data:') || user.avatar.startsWith('/') || user.avatar.startsWith('http')) ? (
+                    <img src={user.avatar} alt="Avatar" />
+                  ) : (
+                    (user.nickname || user.username).charAt(0).toUpperCase()
+                  )}
+                </span>
+                <span className="rc-home-user-name">{user.nickname || user.username}</span>
+              </button>
+            ) : (
+              <button
+                className="rc-home-login-btn"
                 onClick={() => authStore.openAuthModal()}
               >
                 <User size={14} />
                 <span>Log In</span>
               </button>
-            </div>
-          )}
-
-          <button
-            className="btn-nav-lobby"
-            onClick={() => navigationStore.returnToLanding()}
-            title="Return to Main Menu"
-          >
-            <ArrowLeft size={14} />
-            <span>Lobby</span>
-          </button>
-        </nav>
+            )}
+          </div>
+        </div>
       </header>
 
       {/* ═══════════════ SUB-HEADER BAR ═══════════════ */}
