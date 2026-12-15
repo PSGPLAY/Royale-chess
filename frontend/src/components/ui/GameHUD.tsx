@@ -1,14 +1,12 @@
 import type { FC } from 'react'
-import { Coins, ShieldAlert, X, RotateCw, ScrollText } from 'lucide-react'
+import { Coins, ShieldAlert, X, RotateCw } from 'lucide-react'
 import { useGameStore, gameStore } from '../../state/gameStore'
-import { boardStore, useBoardStore } from '../../state/boardStore'
 import { useRoyalModeStore, royalModeStore, SHOP_RELOAD_COST } from '../../royal/royalModeStore'
 import { useMultiplayerStore } from '../../state/multiplayerStore'
 import { chessEngine } from '../../engine/chessEngine'
 
 export const GameHUD: FC = () => {
-  const { turn, pieces, moveHistory } = useGameStore()
-  const { selectedSquare } = useBoardStore()
+  const { turn, pieces } = useGameStore()
   const { isOnlineMatch, myRole } = useMultiplayerStore()
   const {
     gameMode,
@@ -33,16 +31,7 @@ export const GameHUD: FC = () => {
 
   return (
     <footer className={`game-hud-bar ${gameMode === 'royal' ? 'has-royal-shop' : 'classic-hud'}`}>
-      {/* 1. Battle Log / Move History Button */}
-      <button
-        className="hud-chat-btn"
-        onClick={() => boardStore.toggleHistory()}
-        title="View Match Move History & Battle Log"
-      >
-        <ScrollText size={20} />
-      </button>
-
-      {/* 2. Match Coin Purse / Wallet (Royale Mode only) */}
+      {/* 1. Match Coin Purse / Wallet (Royale Mode only) */}
       {gameMode === 'royal' && (
         <div
           className={`currency-bottle-card ${activeColor === 'w' ? 'glow-blue' : 'glow-red'}`}
@@ -146,38 +135,7 @@ export const GameHUD: FC = () => {
         </div>
       )}
 
-      {/* 4. Dynamic Live Action Timeline Strip */}
-      <div className="timeline-strip hud-timeline-strip">
-        {moveHistory.length === 0 ? (
-          <div className="timeline-empty-hint">
-            <span>⚔️ Awaiting First Action...</span>
-          </div>
-        ) : (
-          moveHistory.slice(-10).map((entry, idx, arr) => {
-            const isSelected = selectedSquare && selectedSquare.toLowerCase() === entry.toSquare.toLowerCase()
-            const teamClass = entry.player === 'w' ? 'blue' : 'red'
-
-            return (
-              <div
-                key={entry.id}
-                className={`timeline-shield ${teamClass} ${isSelected ? 'highlight' : ''}`}
-                title={entry.description}
-                onClick={() => {
-                  if (entry.toSquare !== '--') {
-                    boardStore.selectSquare(entry.toSquare)
-                  }
-                }}
-              >
-                <div className="shield-icon">{entry.icon}</div>
-                <span className="shield-coord">{entry.toSquare.toUpperCase()}</span>
-                {idx < arr.length - 1 && <span className="timeline-arrow">›</span>}
-              </div>
-            )
-          })
-        )}
-      </div>
-
-      {/* 5. Match Turn Indicator */}
+      {/* 4. Match Turn Indicator */}
       <div className={`hud-turn-indicator ${turn === 'w' ? 'turn-blue' : 'turn-red'}`}>
         <ShieldAlert size={16} className="turn-pulse-icon" />
         <span>

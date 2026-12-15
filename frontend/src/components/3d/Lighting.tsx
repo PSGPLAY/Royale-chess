@@ -1,50 +1,53 @@
 import type { FC } from 'react'
-import { useRef } from 'react'
-import * as THREE from 'three'
 
 /**
- * Lighting rig tuned to match the warm, vibrant pirate cove in the reference image:
- * High quality directional sunlight casting soft shadows, warm ambient fill,
- * and hemisphere sky-ground illumination.
+ * Balanced 3-point + hemisphere studio lighting rig:
+ * - Soft ambient & hemisphere fill so dark navy surfaces never crush to black
+ * - Warm key light emphasizing gold metals & casting 2048x2048 soft shadows
+ * - Cool royal-blue fill light enhancing blue pieces & steel trim
+ * - Subtle rear rim light separating pieces & ring ropes from the arena backdrop
  */
 export const Lighting: FC = () => {
-  const dirLightRef = useRef<THREE.DirectionalLight>(null)
-
   return (
     <>
-      {/* 1. Global warm ambient light */}
-      <ambientLight color="#fffaed" intensity={0.7} />
+      <ambientLight color="#dce8ff" intensity={0.45} />
 
-      {/* 2. Hemisphere light: warm sky blue above, warm earth brown below */}
       <hemisphereLight
-        color="#87ceeb"
-        groundColor="#5c3c21"
-        intensity={0.65}
+        color="#a6cbff"
+        groundColor="#1a2947"
+        intensity={0.75}
       />
 
-      {/* 3. Main Sun Key Light casting crisp, soft shadows onto the board */}
+      {/* Warm key light casting crisp, soft shadows across the 8x8 board & ring */}
       <directionalLight
-        ref={dirLightRef}
         position={[8, 16, 10]}
-        intensity={1.9}
-        color="#fff8eb"
+        intensity={2.1}
+        color="#fff2d9"
         castShadow
         shadow-mapSize-width={2048}
         shadow-mapSize-height={2048}
-        shadow-camera-near={0.5}
-        shadow-camera-far={45}
+        shadow-camera-near={1}
+        shadow-camera-far={48}
         shadow-camera-left={-12}
         shadow-camera-right={12}
         shadow-camera-top={12}
         shadow-camera-bottom={-12}
-        shadow-bias={-0.0003}
+        shadow-bias={-0.00025}
+        shadow-normalBias={0.025}
       />
 
-      {/* 4. Subtle cool rim/fill light from the opposite side */}
+      {/* Cool royal-blue fill light */}
       <directionalLight
-        position={[-8, 10, -10]}
-        intensity={0.4}
-        color="#a0c4ff"
+        position={[-10, 11, -9]}
+        intensity={0.65}
+        color="#7ab2ff"
+      />
+
+      {/* Subtle warm rim light for silhouette separation */}
+      <directionalLight
+        position={[0, 8, -13]}
+        intensity={0.45}
+        color="#ffd9a0"
       />
     </>
   )

@@ -10132,3 +10132,774 @@
     display: none;
   }
 }
+
+
+/* ═══════════════════════════════════════════════════════════════════
+   ROYAL CHESS — MATCH REPLAY (WATCH HISTORY) MODAL
+   ═══════════════════════════════════════════════════════════════════ */
+.rc-home-watch-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  background: #eff6ff;
+  border: 1px solid #bfdbfe;
+  color: #1d4ed8;
+  border-radius: 8px;
+  padding: 5px 10px;
+  font-size: 11px;
+  font-weight: 800;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.rc-home-watch-btn:hover {
+  background: #1d4ed8;
+  border-color: #1e40af;
+  color: #ffffff;
+}
+
+.rc-replay-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 260;
+  background: rgba(15, 23, 42, 0.55);
+  backdrop-filter: blur(8px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+}
+
+.rc-replay-dialog {
+  width: min(920px, 100%);
+  max-height: 92vh;
+  background: #fffbeb;
+  border: 2px solid #f59e0b;
+  border-radius: 22px;
+  box-shadow: 0 24px 60px rgba(15, 23, 42, 0.28);
+  color: #0f172a;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.rc-replay-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 14px 20px;
+  background: #ffffff;
+  border-bottom: 1px solid rgba(245, 158, 11, 0.25);
+  gap: 12px;
+}
+
+.rc-replay-title-group {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.rc-replay-title-group h3 {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 900;
+  color: #0f172a;
+}
+
+.rc-replay-sub {
+  font-size: 12px;
+  color: #64748b;
+  font-weight: 600;
+}
+
+.rc-replay-icon-gold { color: #f59e0b; }
+.rc-replay-icon-blue { color: #1d4ed8; }
+
+.rc-replay-header-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.rc-replay-icon-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  background: #f1f5f9;
+  border: 1px solid #cbd5e1;
+  color: #0f172a;
+  border-radius: 8px;
+  padding: 6px 10px;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.rc-replay-icon-btn:hover {
+  border-color: #1d4ed8;
+  color: #1d4ed8;
+}
+
+.rc-replay-close-btn {
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  background: #f1f5f9;
+  border: 1px solid #cbd5e1;
+  color: #475569;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+.rc-replay-close-btn:hover {
+  background: #e2e8f0;
+  color: #0f172a;
+}
+
+.rc-replay-body {
+  padding: 18px 20px;
+  display: grid;
+  grid-template-columns: minmax(280px, 420px) minmax(0, 1fr);
+  gap: 20px;
+  overflow-y: auto;
+}
+
+.rc-replay-board-col {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.rc-replay-player-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 10px;
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+  font-size: 12px;
+  font-weight: 800;
+}
+
+.rc-replay-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+}
+
+.rc-replay-dot.blue { background: #1d4ed8; }
+.rc-replay-dot.red { background: #dc2626; }
+
+.rc-replay-pname {
+  flex: 1;
+  color: #0f172a;
+}
+
+.rc-replay-coin-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  background: #0f172a;
+  color: #fbbf24;
+  border-radius: 999px;
+  padding: 2px 8px;
+  font-size: 11px;
+  font-weight: 800;
+}
+
+.rc-replay-board {
+  width: 100%;
+  aspect-ratio: 1 / 1;
+  display: grid;
+  grid-template-columns: repeat(8, 1fr);
+  grid-template-rows: repeat(8, 1fr);
+  border-radius: 10px;
+  overflow: hidden;
+  border: 3px solid #334155;
+  box-shadow: 0 8px 22px rgba(15, 23, 42, 0.14);
+}
+
+.rc-replay-board.classic-board {
+  border-color: #4b5563;
+}
+
+.rc-replay-sq {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  user-select: none;
+}
+
+.rc-replay-board.classic-board .rc-replay-sq.light { background: #eeeed2; }
+.rc-replay-board.classic-board .rc-replay-sq.dark { background: #769656; }
+.rc-replay-board.royale-board .rc-replay-sq.light { background: #f0d9b5; }
+.rc-replay-board.royale-board .rc-replay-sq.dark { background: #b58863; }
+
+.rc-replay-sq.last-move {
+  box-shadow: inset 0 0 0 999px rgba(250, 204, 21, 0.42);
+}
+
+.rc-replay-sq.in-check {
+  box-shadow: inset 0 0 0 999px rgba(239, 68, 68, 0.58);
+}
+
+.rc-replay-coord-rank {
+  position: absolute;
+  top: 2px;
+  left: 3px;
+  font-size: 9px;
+  font-weight: 800;
+  color: rgba(15, 23, 42, 0.55);
+}
+
+.rc-replay-coord-file {
+  position: absolute;
+  bottom: 1px;
+  right: 3px;
+  font-size: 9px;
+  font-weight: 800;
+  color: rgba(15, 23, 42, 0.55);
+}
+
+.rc-replay-piece {
+  font-size: clamp(22px, 3.8vw, 34px);
+  line-height: 1;
+}
+
+.rc-replay-piece.classic-piece.piece-w {
+  color: #ffffff;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.65);
+}
+
+.rc-replay-piece.classic-piece.piece-b {
+  color: #111827;
+}
+
+.rc-replay-piece.royale-piece.piece-w {
+  color: #1d4ed8;
+  text-shadow: 0 1px 2px rgba(255, 255, 255, 0.8);
+}
+
+.rc-replay-piece.royale-piece.piece-b {
+  color: #dc2626;
+  text-shadow: 0 1px 2px rgba(255, 255, 255, 0.7);
+}
+
+.rc-replay-controls {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  margin-top: 2px;
+}
+
+.rc-replay-ctrl-btn {
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  background: #ffffff;
+  border: 1.5px solid #cbd5e1;
+  color: #0f172a;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+.rc-replay-ctrl-btn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.rc-replay-play-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 36px;
+  padding: 0 16px;
+  border-radius: 10px;
+  background: linear-gradient(180deg, #fcd34d 0%, #f59e0b 100%);
+  border: 1px solid #d97706;
+  color: #0f172a;
+  font-size: 13px;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.rc-replay-side-col {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-height: 0;
+}
+
+.rc-replay-shop-card,
+.rc-replay-moves-card {
+  background: #ffffff;
+  border: 1.5px solid #e2e8f0;
+  border-radius: 14px;
+  padding: 12px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.rc-replay-shop-header,
+.rc-replay-moves-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 13px;
+  font-weight: 900;
+  color: #0f172a;
+}
+
+.rc-replay-shop-header {
+  justify-content: flex-start;
+  color: #b45309;
+}
+
+.rc-replay-shop-team {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.rc-replay-shop-team-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 11px;
+  font-weight: 800;
+}
+
+.rc-team-lbl.blue { color: #1d4ed8; }
+.rc-team-lbl.red { color: #dc2626; }
+
+.rc-team-coins {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  color: #b45309;
+}
+
+.rc-replay-shop-slots {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+}
+
+.rc-replay-shop-chip {
+  background: #fffbeb;
+  border: 1px solid #fde68a;
+  border-radius: 8px;
+  padding: 6px 8px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  font-size: 11px;
+}
+
+.rc-replay-shop-chip.bought {
+  border-color: #16a34a;
+  background: #dcfce7;
+}
+
+.rc-replay-shop-chip .chip-icon { font-size: 15px; }
+.rc-replay-shop-chip .chip-name { font-weight: 700; color: #0f172a; font-size: 10px; }
+.rc-replay-shop-chip .chip-cost { font-weight: 800; color: #b45309; font-size: 10px; }
+
+.rc-replay-step-badge {
+  background: #eff6ff;
+  color: #1d4ed8;
+  border-radius: 999px;
+  padding: 2px 9px;
+  font-size: 11px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+.rc-replay-moves-card {
+  flex: 1;
+  min-height: 200px;
+}
+
+.rc-replay-moves-empty {
+  text-align: center;
+  padding: 24px 12px;
+  font-size: 12px;
+  color: #64748b;
+}
+
+.rc-replay-classic-table,
+.rc-replay-royale-list {
+  overflow-y: auto;
+  max-height: 300px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.rc-replay-classic-row {
+  display: grid;
+  grid-template-columns: 34px 1fr 1fr;
+  gap: 4px;
+  align-items: center;
+}
+
+.rc-move-no {
+  font-size: 11px;
+  font-weight: 800;
+  color: #64748b;
+  font-variant-numeric: tabular-nums;
+}
+
+.rc-move-cell {
+  text-align: left;
+  background: #f8fafc;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  padding: 5px 8px;
+  font-size: 12px;
+  font-weight: 700;
+  color: #0f172a;
+  cursor: pointer;
+}
+
+.rc-move-cell:hover:not(:disabled) {
+  background: #eff6ff;
+}
+
+.rc-move-cell.active {
+  background: #1d4ed8;
+  color: #ffffff;
+}
+
+.rc-move-cell:disabled {
+  background: transparent;
+  cursor: default;
+}
+
+.rc-replay-royale-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  text-align: left;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  padding: 6px 10px;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.rc-replay-royale-row.active {
+  background: #fef3c7;
+  border-color: #f59e0b;
+}
+
+.rr-num { font-weight: 800; color: #64748b; width: 24px; }
+.rr-side {
+  width: 18px;
+  height: 18px;
+  border-radius: 4px;
+  font-size: 10px;
+  font-weight: 900;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: #ffffff;
+}
+.rr-side.blue { background: #1d4ed8; }
+.rr-side.red { background: #dc2626; }
+.rr-desc { color: #0f172a; font-weight: 600; flex: 1; }
+
+@media (max-width: 760px) {
+  .rc-replay-body {
+    grid-template-columns: 1fr;
+  }
+}
+
+
+/* ── Full-Screen 3D Replay Page Overlay Panels ──────────────────── */
+.rc-replay-side-panel {
+  position: absolute;
+  right: 18px;
+  top: 72px;
+  bottom: 108px;
+  width: 268px;
+  background: rgba(255, 251, 235, 0.96);
+  border: 1.5px solid #f59e0b;
+  border-radius: 18px;
+  padding: 14px;
+  box-shadow: 0 10px 28px rgba(15, 23, 42, 0.14);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  z-index: 95;
+  backdrop-filter: blur(8px);
+}
+
+.rc-replay-side-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 14px;
+  font-weight: 900;
+  color: #0f172a;
+}
+
+.rc-replay-side-panel .rc-replay-classic-table,
+.rc-replay-side-panel .rc-replay-royale-list {
+  flex: 1;
+  max-height: none;
+  overflow-y: auto;
+}
+
+.rc-replay-controls-hud {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.rc-replay-loading-screen {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.rc-replay-loading-card {
+  background: #fffbeb;
+  border: 2px solid #f59e0b;
+  border-radius: 20px;
+  padding: 28px 32px;
+  text-align: center;
+  color: #0f172a;
+  box-shadow: 0 18px 48px rgba(15, 23, 42, 0.18);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+}
+
+.rc-replay-loading-card h3 {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 900;
+}
+
+.rc-replay-loading-card p {
+  margin: 0;
+  font-size: 13px;
+  color: #475569;
+}
+
+@media (max-width: 1080px) {
+  .rc-replay-side-panel {
+    display: none;
+  }
+}
+
+.rc-replay-dual-shop-hud {
+  gap: 14px;
+  flex-wrap: wrap;
+  justify-content: space-between;
+}
+
+.rc-replay-team-shop {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.rc-replay-shop-team-pill {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  padding: 5px 10px;
+  border-radius: 10px;
+  font-size: 11px;
+  font-weight: 800;
+  color: #ffffff;
+}
+
+.rc-replay-shop-team-pill.blue {
+  background: #1d4ed8;
+}
+
+.rc-replay-shop-team-pill.red {
+  background: #dc2626;
+}
+
+.rc-shop-team-coins {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  color: #fde047;
+  font-size: 11px;
+}
+
+
+/* ── Chess.com-Style Centered Player Banners (Above & Below Board) ─ */
+.chess-player-banners-container {
+  left: 50% !important;
+  transform: translateX(-50%);
+  width: min(540px, calc(100% - 28px));
+  top: 58px !important;
+  bottom: 92px !important;
+  align-items: stretch;
+}
+
+@media (min-width: 769px) {
+  .chess-player-banners-container.has-royal-shop {
+    bottom: 142px !important;
+  }
+}
+
+.chess-player-banners-container .player-banner {
+  width: 100%;
+  max-width: none;
+  padding: 7px 14px;
+  justify-content: space-between;
+  border-radius: 14px;
+}
+
+.chess-player-banners-container .banner-info {
+  flex: 1;
+  min-width: 0;
+}
+
+.chess-player-banners-container .banner-avatar {
+  background: #ffffff;
+  border: 1.5px solid #e2e8f0;
+}
+
+/* ── Additional Drawer Contrast & Theme Refinements ──────────────── */
+.history-entries-list,
+.chat-messages-list {
+  background: transparent !important;
+}
+
+.entry-team-pill.team-blue {
+  background: #dbeafe !important;
+  color: #1d4ed8 !important;
+  border: 1px solid #93c5fd !important;
+}
+
+.entry-team-pill.team-red {
+  background: #fee2e2 !important;
+  color: #dc2626 !important;
+  border: 1px solid #fca5a5 !important;
+}
+
+.chat-bubble.bubble-theirs {
+  background: #ffffff !important;
+  border-color: #cbd5e1 !important;
+}
+
+.chat-sender-name.sender-blue {
+  color: #1d4ed8 !important;
+}
+
+.chat-sender-name.sender-red {
+  color: #dc2626 !important;
+}
+
+
+/* ── Compact White & Royal-Blue Drawer & Banner Overrides ────────── */
+.history-panel-drawer,
+.chat-panel-drawer {
+  background: #ffffff !important;
+  border-left: 1.5px solid #cbd5e1 !important;
+  color: #0f172a !important;
+  box-shadow: -12px 0 36px rgba(15, 23, 42, 0.16) !important;
+}
+
+.history-header {
+  background: #f8fafc !important;
+  border-bottom: 1px solid #e2e8f0 !important;
+}
+
+.history-count-badge {
+  background: #eff6ff !important;
+  color: #1d4ed8 !important;
+  border: 1px solid #bfdbfe !important;
+}
+
+.history-entry-card {
+  background: #f8fafc !important;
+  border: 1px solid #e2e8f0 !important;
+}
+
+.history-entry-card:hover {
+  background: #eff6ff !important;
+  border-color: #93c5fd !important;
+}
+
+.history-footer,
+.chat-composer-form {
+  background: #f8fafc !important;
+  border-top: 1px solid #e2e8f0 !important;
+}
+
+.chat-sub-banner,
+.chat-quick-bar {
+  background: #f8fafc !important;
+  border-color: #e2e8f0 !important;
+}
+
+.chat-quick-chip:hover {
+  background: #eff6ff !important;
+  border-color: #1d4ed8 !important;
+  color: #1d4ed8 !important;
+}
+
+/* ── Compact Centered Chess.com-Style Player Banners ─────────────── */
+.chess-player-banners-container {
+  left: 50% !important;
+  transform: translateX(-50%);
+  width: fit-content !important;
+  max-width: calc(100% - 24px);
+  top: 56px !important;
+  bottom: 88px !important;
+  align-items: center !important;
+}
+
+@media (min-width: 769px) {
+  .chess-player-banners-container.has-royal-shop {
+    bottom: 136px !important;
+  }
+}
+
+.chess-player-banners-container .player-banner {
+  background: rgba(255, 255, 255, 0.96) !important;
+  width: auto !important;
+  min-width: 230px !important;
+  max-width: 340px !important;
+  padding: 5px 12px !important;
+  border-radius: 12px !important;
+  gap: 8px !important;
+  box-shadow: 0 6px 18px rgba(15, 23, 42, 0.12) !important;
+}
+
+.chess-player-banners-container .banner-avatar {
+  width: 30px !important;
+  height: 30px !important;
+  font-size: 15px !important;
+}
+
+.chess-player-banners-container .banner-username {
+  font-size: 13px !important;
+}
+
+/* ── Deep Royal-Navy 3D Arena Backdrop ───────────────────────────── */
+.game-container {
+  background: radial-gradient(ellipse at 50% 42%, #1d396d 0%, #0e1d3b 55%, #070e1d 100%) !important;
+}

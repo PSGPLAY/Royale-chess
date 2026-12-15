@@ -1,8 +1,8 @@
 import type { FC } from 'react'
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useMemo } from 'react'
 import {
   Crown, Swords, Users, ArrowRight, Zap,
-  User, Trophy, Coins, Check, LayoutGrid,
+  User, Trophy, Coins, Check, LayoutGrid, Eye,
 } from 'lucide-react'
 import { GAME_MODES } from '../../state/gameModeConfig'
 import type { GameModeId } from '../../state/gameModeConfig'
@@ -14,6 +14,8 @@ import { PvPModeSelectorModal } from './PvPModeSelectorModal'
 import { OnlineModeSelectorModal } from '../multiplayer/OnlineModeSelectorModal'
 import { audioEngine } from '../../audio/audioEngine'
 import { getGuestDisplayName } from '../../utils/guestSession'
+import { useEquippedThemeId } from '../3d/themes/themeStore'
+import { BUILT_IN_THEMES } from '../3d/themes/registry'
 
 function isRenderableAvatar(avatar?: string | null): avatar is string {
   return Boolean(
@@ -28,6 +30,28 @@ export const LandingPage: FC = () => {
 
   const [recentMatches, setRecentMatches] = useState<MatchData[]>([])
   const [friends, setFriends] = useState<FriendsListResponse['friends']>([])
+  const equippedThemeId = useEquippedThemeId()
+  const [previewAttempt, setPreviewAttempt] = useState<{ themeId: string; index: number }>({
+    themeId: equippedThemeId,
+    index: 0,
+  })
+
+  const activeTheme = BUILT_IN_THEMES.find((t) => t.theme_id === equippedThemeId)
+  const assetBase = (import.meta.env.VITE_THEME_ASSET_BASE_URL || '/themes').replace(/\/$/, '')
+  const candidatePreviewUrls = useMemo(() => {
+    if (!equippedThemeId || equippedThemeId === 'classic-code') return []
+    const urls: string[] = []
+    if (activeTheme?.thumbnail_url) urls.push(encodeURI(activeTheme.thumbnail_url))
+    const folder = `${assetBase}/${equippedThemeId}`
+    for (const filename of ['Active layout.png', 'active-layout.png', 'Active layout.jpg', 'Active layout.webp']) {
+      const encoded = encodeURI(`${folder}/${filename}`)
+      if (!urls.includes(encoded)) urls.push(encoded)
+    }
+    return urls
+  }, [activeTheme, assetBase, equippedThemeId])
+
+  const activeIndex = previewAttempt.themeId === equippedThemeId ? previewAttempt.index : 0
+  const loadoutPreviewUrl = candidatePreviewUrls[activeIndex] ?? null
 
   useEffect(() => {
     if (!isAuthenticated) return
@@ -311,6 +335,7 @@ export const LandingPage: FC = () => {
                       <th>RESULTS</th>
                       <th>MOVES</th>
                       <th>DATE</th>
+                      <th>WATCH</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -343,6 +368,20 @@ export const LandingPage: FC = () => {
                           </td>
                           <td className="rc-home-td-moves">{match.move_count}</td>
                           <td className="rc-home-td-date">{formattedDate}</td>
+                          <td>
+                            <button
+                              type="button"
+                              className="rc-home-watch-btn"
+                              onClick={() => {
+                                audioEngine.playButtonClick()
+                                navigationStore.openReplayPage(match)
+                              }}
+                              title="Watch match replay"
+                            >
+                              <Eye size={13} />
+                              <span>Watch</span>
+                            </button>
+                          </td>
                         </tr>
                       )
                     })}
@@ -363,7 +402,7 @@ export const LandingPage: FC = () => {
                 className="rc-home-customize-link"
                 onClick={() => {
                   audioEngine.playButtonClick()
-                  navigationStore.openSettingsPage()
+                  navigationStore.openSettingsPage('theme')
                 }}
               >
                 Customize
@@ -371,15 +410,28 @@ export const LandingPage: FC = () => {
             </div>
 
             <div className="rc-home-loadout-preview">
-              <div className="rc-home-loadout-board-art" aria-hidden="true">
-                <div className="rc-loadout-sq light" />
-                <div className="rc-loadout-sq dark" />
-                <div className="rc-loadout-sq dark" />
-                <div className="rc-loadout-sq light" />
-                <Crown size={28} className="rc-loadout-emblem" />
-              </div>
+              {loadoutPreviewUrl ? (
+                <div className="rc-home-loadout-image-frame">
+                  <img
+                    src={loadoutPreviewUrl}
+                    alt={activeTheme?.name || equippedThemeId}
+                    className="rc-home-loadout-img"
+                    onError={() =>
+                      setPreviewAttempt({ themeId: equippedThemeId, index: activeIndex + 1 })
+                    }
+                  />
+                </div>
+              ) : (
+                <div className="rc-home-loadout-board-art" aria-hidden="true">
+                  <div className="rc-loadout-sq light" />
+                  <div className="rc-loadout-sq dark" />
+                  <div className="rc-loadout-sq dark" />
+                  <div className="rc-loadout-sq light" />
+                  <Crown size={28} className="rc-loadout-emblem" />
+                </div>
+              )}
               <div className="rc-home-loadout-caption">
-                <span className="rc-home-loadout-name">Royal Guard Set</span>
+                <span className="rc-home-loadout-name">{activeTheme?.name || equippedThemeId}</span>
                 <span className="rc-home-equipped-pill">Equipped</span>
               </div>
             </div>

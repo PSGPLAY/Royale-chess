@@ -6,6 +6,7 @@ export interface BoardState {
   hoveredSquare: SquareName | null
   targetSquares: SquareName[]
   cameraView: 'isometric' | 'topDown' | 'side'
+  cameraMode: 'locked' | 'free' | 'topDown'
   showLabels: boolean
   isHistoryOpen: boolean
 }
@@ -18,6 +19,7 @@ class BoardStore {
     hoveredSquare: null,
     targetSquares: ['b3', 'd3', 'c2'], // Highlight sample legal moves matching reference image
     cameraView: 'isometric',
+    cameraMode: 'locked', // Default camera mode
     showLabels: true,
     isHistoryOpen: false,
   }
@@ -57,6 +59,10 @@ class BoardStore {
 
   setCameraView = (cameraView: 'isometric' | 'topDown' | 'side') => {
     this.setState({ cameraView })
+  }
+
+  setCameraMode = (cameraMode: 'locked' | 'free' | 'topDown') => {
+    this.setState({ cameraMode })
   }
 
   toggleLabels = () => {

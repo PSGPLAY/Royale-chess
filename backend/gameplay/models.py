@@ -100,11 +100,22 @@ class MatchMove(models.Model):
     description = models.CharField(max_length=200)
     san = models.CharField(max_length=20, blank=True)
     fen_after = models.CharField(max_length=120)
+    shop_snapshot = models.JSONField(default=dict, blank=True)
     
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
         ordering = ['move_number']
+
+    def save(self, *args, **kwargs):
+        if self.pk is None and not self.shop_snapshot and self.match_id and self.match.is_royale_mode:
+            self.shop_snapshot = {
+                'white_coins': self.match.white_coins,
+                'black_coins': self.match.black_coins,
+                'white_shop_slots': list(self.match.white_shop_slots or []),
+                'black_shop_slots': list(self.match.black_shop_slots or []),
+            }
+        super().save(*args, **kwargs)
 
     def __str__(self):
         return f"Match {str(self.match.id)[:8]} #{self.move_number}: {self.description}"

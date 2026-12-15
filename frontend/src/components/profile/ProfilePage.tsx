@@ -30,6 +30,7 @@ interface EngagementItem {
   moves: number
   isRoyale: boolean
   result: 'W' | 'L' | 'D'
+  match: MatchData
 }
 
 function isRenderableAvatar(avatar?: string | null): avatar is string {
@@ -347,6 +348,7 @@ export const ProfilePage: FC = () => {
           moves: m.move_count,
           isRoyale,
           result,
+          match: m,
         }
       })
     : []
@@ -1234,6 +1236,18 @@ export const ProfilePage: FC = () => {
                       </div>
 
                       <div className="rc-eng-actions-cell">
+                        <button
+                          className="rc-home-watch-btn"
+                          title="Watch Match Replay"
+                          aria-label="Watch Match Replay"
+                          onClick={() => {
+                            audioEngine.playButtonClick()
+                            navigationStore.openReplayPage(item.match)
+                          }}
+                        >
+                          <Eye size={13} />
+                          <span>Watch</span>
+                        </button>
                         <button
                           className="rc-eng-btn-download"
                           title="Play Again"

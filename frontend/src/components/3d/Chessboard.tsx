@@ -19,6 +19,9 @@ import { BUILT_IN_THEMES } from './themes/registry'
 import { GLBModel } from './themes/GLBModel'
 import { useMultiplayerStore } from '../../state/multiplayerStore'
 
+const HIDDEN_BOARD_NODES = ['Circle', 'Circle.001']
+const FLAT_BOARD_NODES = ['Board_Squares_Dark', 'Board_Squares_Light', 'Ring_Canvas']
+
 export const Chessboard: FC = () => {
   const squares = useMemo(() => generateBoardSquares(), [])
   const { pieces, selectedSquare, validMoves, lastMove, animatingPiece } = useGameStore()
@@ -38,14 +41,33 @@ export const Chessboard: FC = () => {
 
   return (
     <group position={[0, 0, 0]}>
-      {/* 1. Surrounding 3D Environment (GLB arena or Pirate Cove) */}
+      {/* 1. Surrounding 3D Environment (GLB arena + Royal Navy podium, or Pirate Cove) */}
       {isGlbBoard && theme?.assets.board ? (
-        <GLBModel
-          url={theme.assets.board}
-          scale={TILE_SIZE}
-          anchorOrigin={false}
-          position={[0, TILE_HEIGHT - 1.55 * TILE_SIZE, 0]}
-        />
+        <>
+          <GLBModel
+            url={theme.assets.board}
+            scale={TILE_SIZE}
+            anchorOrigin={false}
+            hideNodes={HIDDEN_BOARD_NODES}
+            flatSurfaceNodes={FLAT_BOARD_NODES}
+            position={[0, TILE_HEIGHT - 1.55 * TILE_SIZE, 0]}
+          />
+          {/* Deep Royal-Navy Arena Foundation replacing the raw black ground discs */}
+          <group position={[0, TILE_HEIGHT - 1.55 * TILE_SIZE - 0.15, 0]}>
+            <mesh position={[0, 0, 0]} receiveShadow>
+              <cylinderGeometry args={[12.4, 13.1, 0.35, 64]} />
+              <meshStandardMaterial color="#102042" roughness={0.62} metalness={0.18} />
+            </mesh>
+            <mesh position={[0, -0.22, 0]} receiveShadow>
+              <cylinderGeometry args={[14.2, 14.9, 0.25, 64]} />
+              <meshStandardMaterial color="#091329" roughness={0.75} metalness={0.12} />
+            </mesh>
+            <mesh position={[0, 0.18, 0]} rotation={[Math.PI / 2, 0, 0]}>
+              <torusGeometry args={[12.42, 0.07, 12, 72]} />
+              <meshStandardMaterial color="#d49b35" roughness={0.28} metalness={0.82} />
+            </mesh>
+          </group>
+        </>
       ) : (
         <BoardEnvironment />
       )}

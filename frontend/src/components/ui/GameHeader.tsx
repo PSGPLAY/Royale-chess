@@ -1,7 +1,7 @@
 import type { FC } from 'react'
-import { RotateCcw, Home, Flag, MessageSquare } from 'lucide-react'
+import { RotateCcw, Home, Flag, MessageSquare, ScrollText } from 'lucide-react'
 import { useGameStore, gameStore } from '../../state/gameStore'
-import { useBoardStore } from '../../state/boardStore'
+import { useBoardStore, boardStore } from '../../state/boardStore'
 import { useRoyalModeStore } from '../../royal/royalModeStore'
 import { navigationStore, useNavigationStore } from '../../state/appNavigationStore'
 import { useMultiplayerStore, multiplayerStore } from '../../state/multiplayerStore'
@@ -12,8 +12,8 @@ import { GAME_MODES } from '../../state/gameModeConfig'
  * Shows live dynamic action history and quick access to the full battle log.
  */
 export const GameHeader: FC = () => {
-  const { selectedSquare, statusMessage, isCheck, isCheckmate } = useGameStore()
-  const { hoveredSquare } = useBoardStore()
+  const { selectedSquare, statusMessage, isCheck, isCheckmate, moveHistory } = useGameStore()
+  const { hoveredSquare, isHistoryOpen } = useBoardStore()
   const { gameMode } = useRoyalModeStore()
   const { activeModeId } = useNavigationStore()
   const { isOnlineMatch, myRole, activeMatch, isChatOpen, unreadChatCount } = useMultiplayerStore()
@@ -89,6 +89,16 @@ export const GameHeader: FC = () => {
           {unreadChatCount > 0 && (
             <span className="chat-unread-badge">{unreadChatCount > 9 ? '9+' : unreadChatCount}</span>
           )}
+        </button>
+
+        {/* Toggle Battle Log & Move History Panel */}
+        <button
+          className={`btn-history-toggle ${isHistoryOpen ? 'active' : ''}`}
+          onClick={() => boardStore.toggleHistory()}
+          title="Open Match Action History Log"
+        >
+          <ScrollText size={14} />
+          <span>Log ({moveHistory.length})</span>
         </button>
 
         <div className={`status-pill ${isCheckmate ? 'danger' : isCheck ? 'warning' : ''}`}>

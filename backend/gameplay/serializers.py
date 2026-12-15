@@ -16,6 +16,7 @@ class MatchMoveSerializer(serializers.ModelSerializer):
             'description',
             'san',
             'fen_after',
+            'shop_snapshot',
             'created_at',
         ]
 

@@ -166,6 +166,12 @@ export interface MatchData {
     description: string
     san: string
     fen_after: string
+    shop_snapshot?: {
+      white_coins?: number
+      black_coins?: number
+      white_shop_slots?: string[]
+      black_shop_slots?: string[]
+    }
     created_at: string
   }>
 }

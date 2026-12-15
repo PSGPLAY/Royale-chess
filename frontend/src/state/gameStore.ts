@@ -56,6 +56,7 @@ export interface GameState {
   gameOver: GameOverInfo | null
   pendingPromotion: { from: SquareName; to: SquareName } | null
   moveHistory: MoveHistoryEntry[]
+  isReplayMode?: boolean
 }
 
 type Listener = () => void
@@ -102,10 +103,10 @@ class GameStore {
    * Main player interaction: clicking a square or piece on the board
    */
   handleSquareClick = (square: SquareName) => {
-    const { selectedSquare, validMoves, turn, animatingPiece, pendingPromotion } = this.state
+    const { selectedSquare, validMoves, turn, animatingPiece, pendingPromotion, isReplayMode } = this.state
 
-    // Ignore clicks during active animation or when promotion selection is open
-    if (animatingPiece || pendingPromotion) return
+    // Ignore clicks during replay, active animation, or when promotion selection is open
+    if (isReplayMode || animatingPiece || pendingPromotion) return
 
     // If online match, only allow actions when it is our turn
     const isOnline = multiplayerStore.getState().isOnlineMatch
@@ -465,6 +466,35 @@ class GameStore {
     this.setState({ gameOver: gameOverInfo })
   }
 
+  setReplayMode = (isReplayMode: boolean) => {
+    this.setState({ isReplayMode })
+  }
+
+  setReplaySnapshot = (
+    fen: string,
+    isRoyale: boolean,
+    lastMove: { from: SquareName; to: SquareName } | null,
+    statusMessage: string
+  ) => {
+    royalModeStore.setGameMode(isRoyale ? 'royal' : 'classic')
+    chessEngine.reset(fen, isRoyale)
+    this.setState({
+      isReplayMode: true,
+      pieces: chessEngine.getBoardPieces(),
+      turn: chessEngine.getTurn(),
+      isCheck: chessEngine.inCheck(),
+      isCheckmate: chessEngine.isCheckmate(),
+      isDraw: false,
+      lastMove,
+      selectedSquare: null,
+      validMoves: [],
+      statusMessage,
+      animatingPiece: null,
+      gameOver: null,
+      pendingPromotion: null,
+    })
+  }
+
   /**
    * Loads a server-authoritative FEN and turn state (for online multiplayer)
    */
@@ -473,6 +503,7 @@ class GameStore {
     chessEngine.reset(fen, isRoyale)
     const teamName = turn === 'w' ? 'Blue' : 'Red'
     this.setState({
+      isReplayMode: false,
       pieces: chessEngine.getBoardPieces(),
       turn,
       selectedSquare: null,
@@ -488,6 +519,7 @@ class GameStore {
     chessEngine.reset(fen, isRoyaleMode)
     royalModeStore.resetWallets()
     this.setState({
+      isReplayMode: false,
       pieces: chessEngine.getBoardPieces(),
       selectedSquare: null,
       validMoves: [],
@@ -513,6 +545,7 @@ class GameStore {
     chessEngine.reset(undefined, isRoyale)
     royalModeStore.resetWallets()
     this.setState({
+      isReplayMode: false,
       pieces: chessEngine.getBoardPieces(),
       selectedSquare: null,
       validMoves: [],

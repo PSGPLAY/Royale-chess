@@ -1,5 +1,4 @@
 import { useSyncExternalStore } from 'react'
-import { BUILT_IN_THEMES } from './registry'
 import { authStore } from '../../../state/authStore'
 
 const KEY = 'royal_chess_equipped_theme'
@@ -8,15 +7,16 @@ const notify = () => listeners.forEach((listener) => listener())
 
 export function getEquippedThemeId(): string {
   const profileTheme = authStore.getState().user?.equipped_theme_id
-  if (profileTheme && BUILT_IN_THEMES.some((theme) => theme.theme_id === profileTheme)) return profileTheme
+  if (profileTheme && profileTheme.trim()) return profileTheme.trim()
   if (typeof localStorage === 'undefined') return 'classic-code'
   const id = localStorage.getItem(KEY)
-  return BUILT_IN_THEMES.some((theme) => theme.theme_id === id) ? id! : 'classic-code'
+  return id && id.trim() ? id.trim() : 'classic-code'
 }
 
 export function setEquippedThemeId(id: string): void {
-  if (!BUILT_IN_THEMES.some((theme) => theme.theme_id === id)) return
-  localStorage.setItem(KEY, id)
+  const trimmed = id.trim()
+  if (!trimmed) return
+  localStorage.setItem(KEY, trimmed)
   notify()
 }
 

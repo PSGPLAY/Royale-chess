@@ -22,6 +22,25 @@ function easeInOutCubic(x: number): number {
   return x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2
 }
 
+let cachedShadowTexture: THREE.CanvasTexture | null = null
+function getContactShadowTexture(): THREE.CanvasTexture | null {
+  if (cachedShadowTexture) return cachedShadowTexture
+  if (typeof document === 'undefined') return null
+  const canvas = document.createElement('canvas')
+  canvas.width = 64
+  canvas.height = 64
+  const ctx = canvas.getContext('2d')
+  if (!ctx) return null
+  const grad = ctx.createRadialGradient(32, 32, 4, 32, 32, 30)
+  grad.addColorStop(0, 'rgba(4, 9, 20, 0.58)')
+  grad.addColorStop(0.55, 'rgba(4, 9, 20, 0.28)')
+  grad.addColorStop(1, 'rgba(4, 9, 20, 0)')
+  ctx.fillStyle = grad
+  ctx.fillRect(0, 0, 64, 64)
+  cachedShadowTexture = new THREE.CanvasTexture(canvas)
+  return cachedShadowTexture
+}
+
 /**
  * 3D Chess Piece with smooth cubic interpolation and parabolic jump arc
  */
@@ -50,6 +69,7 @@ export const AnimatedPiece: FC<AnimatedPieceProps> = ({
   const isMoving = animatingPiece?.pieceId === piece.id
 
   const basePos = squareToWorld(piece.square, TILE_HEIGHT)
+  const contactShadowTex = getContactShadowTexture()
 
   useFrame(() => {
     if (!groupRef.current) return
@@ -90,6 +110,12 @@ export const AnimatedPiece: FC<AnimatedPieceProps> = ({
         position={[0, 0, 0]}
         isSelected={false} // Position handled at group level
       />}
+      {contactShadowTex && (
+        <mesh position={[0, 0.004, 0]} rotation={[-Math.PI / 2, 0, 0]}>
+          <circleGeometry args={[0.56, 24]} />
+          <meshBasicMaterial map={contactShadowTex} transparent depthWrite={false} opacity={isSelected ? 0.45 : 0.85} />
+        </mesh>
+      )}
     </group>
   )
 }

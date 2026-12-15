@@ -3,10 +3,11 @@ import type { GameModeId } from './gameModeConfig'
 import { GAME_MODES } from './gameModeConfig'
 import { gameStore } from './gameStore'
 import { royalModeStore } from '../royal/royalModeStore'
+import type { MatchData } from '../api/client'
 
 export type ProfileTab = 'overview' | 'history' | 'leaderboard'
 export type SettingsTab = 'profile' | 'theme' | 'audio' | 'gameplay' | 'account' | 'notifications'
-export type AppScreen = 'landing' | 'game' | 'profile' | 'settings'
+export type AppScreen = 'landing' | 'game' | 'profile' | 'settings' | 'replay'
 
 export interface NavigationState {
   currentScreen: AppScreen
@@ -14,6 +15,8 @@ export interface NavigationState {
   profileTab: ProfileTab
   settingsTab?: SettingsTab
   viewingUsername?: string
+  replayMatch?: MatchData | null
+  replayMatchId?: string
 }
 
 type Listener = () => void
@@ -77,7 +80,20 @@ export function parseUrlToState(): NavigationState {
     }
   }
 
-  // 1b. Settings route: /settings, /settings/:tab
+  // 1b. Watch replay route: /watch/:matchId
+  if (lowerPath.startsWith('/watch/')) {
+    const matchId = parts[1]
+    if (matchId) {
+      return {
+        currentScreen: 'replay',
+        activeModeId: 'royale',
+        profileTab: 'overview',
+        replayMatchId: matchId,
+      }
+    }
+  }
+
+  // 1c. Settings route: /settings, /settings/:tab
   if (lowerPath === '/settings' || lowerPath.startsWith('/settings/')) {
     const sub = parts[1] as SettingsTab | undefined
     const validTabs: SettingsTab[] = ['profile', 'theme', 'audio', 'gameplay', 'account', 'notifications']
@@ -162,6 +178,10 @@ export function getPathFromState(state: NavigationState): string {
   }
   if (state.currentScreen === 'game') {
     return `/game/${state.activeModeId}`
+  }
+  if (state.currentScreen === 'replay') {
+    const id = state.replayMatch?.id || state.replayMatchId
+    return id ? `/watch/${encodeURIComponent(id)}` : '/watch'
   }
   if (state.currentScreen === 'settings') {
     return state.settingsTab && state.settingsTab !== 'profile'
@@ -298,6 +318,16 @@ class NavigationStore {
     this.updateStateAndUrl({
       currentScreen: 'settings',
       settingsTab,
+      viewingUsername: undefined,
+    })
+  }
+
+  openReplayPage = (match: MatchData) => {
+    this.updateStateAndUrl({
+      currentScreen: 'replay',
+      activeModeId: match.mode.includes('royale') ? 'royale' : 'normal',
+      replayMatch: match,
+      replayMatchId: match.id,
       viewingUsername: undefined,
     })
   }

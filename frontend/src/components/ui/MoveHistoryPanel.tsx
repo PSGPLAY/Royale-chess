@@ -6,12 +6,12 @@ import { useBoardStore, boardStore } from '../../state/boardStore'
 import type { MoveHistoryEntry, MoveActionType } from '../../types/chess'
 
 const ACTION_COLORS: Record<MoveActionType, { bg: string; text: string; label: string }> = {
-  deploy: { bg: 'rgba(34, 197, 94, 0.2)', text: '#4ade80', label: 'SPAWN' },
-  move: { bg: 'rgba(59, 130, 246, 0.2)', text: '#60a5fa', label: 'MOVE' },
-  capture: { bg: 'rgba(239, 68, 68, 0.2)', text: '#f87171', label: 'TAKE' },
-  castle: { bg: 'rgba(234, 179, 8, 0.2)', text: '#facc15', label: 'CASTLE' },
-  promotion: { bg: 'rgba(168, 85, 247, 0.2)', text: '#c084fc', label: 'PROMOTE' },
-  reroll: { bg: 'rgba(249, 115, 22, 0.2)', text: '#fb923c', label: 'REROLL' },
+  deploy: { bg: '#dcfce7', text: '#15803d', label: 'SPAWN' },
+  move: { bg: '#dbeafe', text: '#1d4ed8', label: 'MOVE' },
+  capture: { bg: '#fee2e2', text: '#dc2626', label: 'TAKE' },
+  castle: { bg: '#fef3c7', text: '#b45309', label: 'CASTLE' },
+  promotion: { bg: '#f3e8ff', text: '#7e22ce', label: 'PROMOTE' },
+  reroll: { bg: '#ffedd5', text: '#c2410c', label: 'REROLL' },
 }
 
 export const MoveHistoryPanel: FC = () => {

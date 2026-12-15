@@ -11,6 +11,7 @@ import { api } from './api/client'
 import './App.css'
 
 const GameScreen = lazy(() => import('./components/game/GameScreen'))
+const ReplayScreen = lazy(() => import('./components/replay/ReplayScreen'))
 
 /** Global friend-request toast rendered at App level so it works on every screen */
 const FriendRequestNotifier: FC = () => {
@@ -93,7 +94,9 @@ export const App: FC = () => {
             ? <ProfilePage />
             : currentScreen === 'settings'
               ? <SettingsPage />
-              : <GameScreen />}
+              : currentScreen === 'replay'
+                ? <ReplayScreen />
+                : <GameScreen />}
       </Suspense>
 
       {/* Global authentication and matchmaking overlays */}
