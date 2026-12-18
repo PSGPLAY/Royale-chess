@@ -6,7 +6,7 @@ import {
   Clock, Flame, Users,
   CheckCircle2, Search,
   Compass, Coins, User, UserCheck, UserX,
-  X, Check, ExternalLink, Share2, Play, BarChart3,
+  X, Check, ExternalLink, Share2, BarChart3,
 } from 'lucide-react'
 import { useAuthStore, authStore } from '../../state/authStore'
 import { navigationStore, useNavigationStore } from '../../state/appNavigationStore'
@@ -1248,6 +1248,7 @@ export const ProfilePage: FC = () => {
                           <Eye size={13} />
                           <span>Watch</span>
                         </button>
+                        
                       </div>
                     </div>
                   ))
