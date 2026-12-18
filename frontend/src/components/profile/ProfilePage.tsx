@@ -1248,14 +1248,6 @@ export const ProfilePage: FC = () => {
                           <Eye size={13} />
                           <span>Watch</span>
                         </button>
-                        <button
-                          className="rc-eng-btn-download"
-                          title="Play Again"
-                          aria-label="Play Again"
-                          onClick={() => navigationStore.returnToLanding()}
-                        >
-                          <Play size={13} />
-                        </button>
                       </div>
                     </div>
                   ))
