@@ -625,25 +625,7 @@ export const SettingsPage: FC = () => {
                       </div>
                       <span className="rc-field-hint">Visible in global lobbies and leaderboards.</span>
                     </div>
-
-                    <div className="rc-field-group">
-                      <label className="rc-field-label">TITLE</label>
-                      <div className="rc-select-wrap">
-                        <select
-                          value={honorificTitle}
-                          onChange={(e) => setHonorificTitle(e.target.value)}
-                          className="rc-pane-select"
-                        >
-                          <option>Grandmaster II</option>
-                          <option>Grandmaster</option>
-                          <option>Master</option>
-                          <option>Candidate Master</option>
-                          <option>Expert</option>
-                        </select>
-                        <ChevronDown size={14} className="rc-select-chevron" />
-                      </div>
-                      <span className="rc-field-hint">Unlocked by winning tournament matches.</span>
-                    </div>
+      
                   </div>
 
                   {/* Player Bio */}
@@ -669,26 +651,14 @@ export const SettingsPage: FC = () => {
                           onChange={(e) => setHomeFlag(e.target.value)}
                           className="rc-pane-select"
                         >
+                          <option>NP Nepal</option>
                           <option>IN India</option>
                           <option>US United States</option>
                           <option>GB United Kingdom</option>
                           <option>JP Japan</option>
+                          <option>CA Canada</option>
                         </select>
                         <ChevronDown size={14} className="rc-select-chevron" />
-                      </div>
-                    </div>
-
-                    <div className="rc-field-group">
-                      <label className="rc-field-label">PROFILE BANNER SKIN</label>
-                      <div className="rc-banner-skin-box">
-                        <div className="rc-bs-left">
-                          <span className="rc-bs-dot-gold" />
-                          <span className="rc-bs-name">{flagshipSkin}</span>
-                        </div>
-                        <div className="rc-bs-right">
-                          <span className="rc-bs-equipped-tag">EQUIPPED</span>
-                          <button className="rc-btn-browse-skin">Browse</button>
-                        </div>
                       </div>
                     </div>
                   </div>
@@ -761,43 +731,7 @@ export const SettingsPage: FC = () => {
                     ))}
                   </div>
 
-                  <div className="rc-fields-two-col" style={{ marginTop: 20, alignItems: 'center' }}>
-                    <div>
-                      <span className="rc-avi-section-lbl">UI ILLUMINATION HUE</span>
-                      <div className="rc-hue-dots-row">
-                        {[
-                          { id: 'gold', color: '#f59e0b' },
-                          { id: 'green', color: '#10b981' },
-                          { id: 'blue', color: '#0284c7' },
-                          { id: 'red', color: '#dc2626' },
-                        ].map((h) => (
-                          <div
-                            key={h.id}
-                            className={`rc-hue-circle ${uiHue === h.id ? 'active' : ''}`}
-                            style={{ background: h.color }}
-                            onClick={() => setUiHue(h.id)}
-                          >
-                            {uiHue === h.id && <Check size={14} color="#fff" />}
-                          </div>
-                        ))}
-                      </div>
-                    </div>
-
-                    <div>
-                      <div className="rc-label-with-count">
-                        <span className="rc-avi-section-lbl">CONTRAST DEPTH</span>
-                        <span className="rc-char-counter">Depth ({contrastDepth}%)</span>
-                      </div>
-                      <input
-                        type="range"
-                        min={50}
-                        max={100}
-                        value={contrastDepth}
-                        onChange={(e) => setContrastDepth(Number(e.target.value))}
-                        className="rc-pane-slider"
-                      />
-                    </div>
-                  </div>
+                  
                 </div>
               </div>
 
