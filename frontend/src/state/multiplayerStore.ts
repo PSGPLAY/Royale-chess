@@ -88,6 +88,7 @@ class MultiplayerStore {
       if (this.state.isSearching && curMatch && curMatch.status === 'waiting') {
         try {
           const fresh = await api.getMatch(curMatch.id)
+          if (!this.state.isSearching) return
           if (fresh.status === 'active') {
             const assignedRole = this.resolveRoleFromMatch(fresh, this.state.myRole || 'w')
             this.setState({ myRole: assignedRole })
@@ -120,8 +121,18 @@ class MultiplayerStore {
       }
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : 'Matchmaking failed'
-      this.cancelMatchmaking()
-      this.setState({ error: msg })
+      if (this.timerInterval) {
+        clearInterval(this.timerInterval)
+        this.timerInterval = null
+      }
+      this.cleanupWebSocket()
+      this.setState({
+        isSearching: true,
+        activeMatch: null,
+        myRole: null,
+        isOnlineMatch: false,
+        error: msg,
+      })
     }
   }
 
@@ -172,15 +183,24 @@ class MultiplayerStore {
       this.timerInterval = null
     }
 
+    if (this.state.isOnlineMatch && this.state.activeMatch?.id === match.id && !this.state.isSearching) {
+      return
+    }
+
     this.setState({
       isSearching: false,
       isOnlineMatch: true,
       activeMatch: match,
       myRole,
+      error: null,
     })
 
     // Setup local game engine to mirror server match state
-    this.syncMatchState(match)
+    try {
+      this.syncMatchState(match)
+    } catch {
+      // Ensure transition to game screen still proceeds
+    }
 
     // Switch navigation to the game screen based on mode
     const isRoyale = match.mode.includes('royale')
@@ -208,7 +228,10 @@ class MultiplayerStore {
           const data = JSON.parse(event.data)
 
           if (data.type === 'match_start') {
-            const assignedRole = data.creator_role || this.resolveRoleFromMatch(data.match, this.state.myRole || 'w')
+            const assignedRole = this.resolveRoleFromMatch(
+              data.match,
+              data.creator_role || this.state.myRole || 'w'
+            )
             this.setState({ myRole: assignedRole })
             if (this.ws?.readyState === WebSocket.OPEN) {
               this.ws.send(JSON.stringify({

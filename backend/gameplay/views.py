@@ -5,6 +5,7 @@ from rest_framework import status
 from rest_framework.views import APIView
 from rest_framework.response import Response
 from rest_framework.permissions import AllowAny, IsAuthenticated
+from rest_framework.throttling import ScopedRateThrottle
 from django.shortcuts import get_object_or_404
 from django.conf import settings
 from django.db import transaction
@@ -57,6 +58,8 @@ class MatchmakeView(APIView):
     If none found, creates a waiting room.
     """
     permission_classes = [AllowAny]
+    throttle_classes = [ScopedRateThrottle]
+    throttle_scope = 'matchmaking'
 
     def post(self, request):
         serializer = MatchmakeSerializer(data=request.data)

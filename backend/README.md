@@ -40,6 +40,14 @@ backend/
 
 ## Quick Start
 
+Local development uses SQLite when the configured database is hosted on Render.
+To deliberately connect to that hosted database from your computer, set
+`USE_REMOTE_DATABASE=1` and provide `DATABASE_URL`. Hosted access can affect live data.
+Render deployments continue to use their configured database URL.
+
+Local debugging defaults to on. Set `DJANGO_DEBUG=0` to override it. On Render,
+set a strong `DJANGO_SECRET_KEY` in the service environment.
+
 ### 1. Activate Virtual Environment
 ```powershell
 cd backend

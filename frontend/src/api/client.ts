@@ -63,6 +63,16 @@ export function getWsBaseUrl(): string {
       ? productionBaseUrl(configuredUrl, 'wss:', RENDER_WS_URL)
       : normalizeBaseUrl(configuredUrl)
   }
+  const apiUrl = import.meta.env.VITE_API_URL || import.meta.env.VITE_API_BASE_URL
+  if (apiUrl) {
+    try {
+      const url = new URL(getApiBaseUrl())
+      url.protocol = url.protocol === 'https:' ? 'wss:' : 'ws:'
+      return normalizeBaseUrl(url.toString())
+    } catch {
+      return RENDER_WS_URL
+    }
+  }
   if (import.meta.env.PROD || import.meta.env.DEV) return RENDER_WS_URL
   if (typeof window !== 'undefined') {
     const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:'
