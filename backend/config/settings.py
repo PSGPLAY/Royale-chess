@@ -107,15 +107,18 @@ if _on_render and not _database_url:
     raise ImproperlyConfigured('Set DATABASE_URL to a persistent PostgreSQL database on Render.')
 if _on_render and urlsplit(_database_url).scheme not in ('postgres', 'postgresql'):
     raise ImproperlyConfigured('DATABASE_URL must use PostgreSQL on Render.')
-# Avoid connecting a local development server to the hosted database by default.
+# Avoid connecting a local development server to a hosted database by default.
 _use_remote_database = os.getenv("USE_REMOTE_DATABASE", "").lower() in ("1", "true", "yes")
 if _database_url and not _on_render and not _use_remote_database:
     _database_host = (urlsplit(_database_url).hostname or "").lower()
-    if _database_host.endswith(".render.com"):
+    if _database_host.endswith((".render.com", ".neon.tech")):
         _database_url = None
 if _database_url:
+    _database_host = (urlsplit(_database_url).hostname or '').lower()
+    _is_neon = _database_host.endswith('.neon.tech')
     _require_ssl = (
         os.getenv("DATABASE_SSL_REQUIRE", "").lower() in ("1", "true", "yes")
+        or _is_neon
         or (".render.com" in _database_url and not os.getenv("RENDER"))
     )
     DATABASES = {
@@ -126,6 +129,8 @@ if _database_url:
             ssl_require=_require_ssl,
         )
     }
+    if _is_neon and '-pooler.' in _database_host:
+        DATABASES['default']['DISABLE_SERVER_SIDE_CURSORS'] = True
 else:
     DATABASES = {
         "default": {

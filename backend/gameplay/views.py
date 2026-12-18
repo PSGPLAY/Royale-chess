@@ -1,5 +1,6 @@
 import random
 import secrets
+import zlib
 from datetime import timedelta
 from rest_framework import status
 from rest_framework.views import APIView
@@ -8,7 +9,7 @@ from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.throttling import ScopedRateThrottle
 from django.shortcuts import get_object_or_404
 from django.conf import settings
-from django.db import transaction
+from django.db import connection, transaction
 from django.db.models import Q
 from django.utils import timezone
 from channels.layers import get_channel_layer
@@ -61,14 +62,24 @@ class MatchmakeView(APIView):
     throttle_classes = [ScopedRateThrottle]
     throttle_scope = 'matchmaking'
 
+    @transaction.atomic
     def post(self, request):
         serializer = MatchmakeSerializer(data=request.data)
         if not serializer.is_valid():
             return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
 
-        mode = serializer.validated_data.get('mode', 'royale')
+        requested_mode = serializer.validated_data.get('mode', 'royale')
+        # Older clients use these names for the same queues.
+        mode = {'royale': 'ranked_royale', 'normal': 'unranked_normal'}.get(requested_mode, requested_mode)
+        legacy_mode = {'ranked_royale': 'royale', 'unranked_normal': 'normal'}.get(mode, mode)
+        queue_modes = {mode, legacy_mode}
         guest_name = serializer.validated_data.get('guest_name', '').strip()
         user = request.user if request.user.is_authenticated else None
+
+        # Row locks cannot protect an empty queue from simultaneous joins.
+        if connection.vendor == 'postgresql':
+            with connection.cursor() as cursor:
+                cursor.execute('SELECT pg_advisory_xact_lock(%s, %s)', [1380141139, zlib.crc32(mode.encode()) & 0x7fffffff])
 
         # 1. Clean up stale waiting matches and lock an open room atomically
         stale_threshold = timezone.now() - timedelta(minutes=2)
@@ -79,10 +90,10 @@ class MatchmakeView(APIView):
         matched_seat_token = None
 
         with transaction.atomic():
-            Match.objects.filter(status='waiting', created_at__lt=stale_threshold).update(status='abandoned')
+            Match.objects.filter(mode__in=queue_modes, status='waiting', created_at__lt=stale_threshold).update(status='abandoned')
 
             waiting_matches = Match.objects.select_for_update(skip_locked=True).filter(
-                mode=mode, status='waiting'
+                mode__in=queue_modes, status='waiting'
             ).order_by('created_at')
 
             # In production, prevent user from matching themselves; in DEBUG mode, allow matching for multi-device testing
@@ -138,7 +149,7 @@ class MatchmakeView(APIView):
             # Broadcast to waiting player via Channels WebSocket after transaction commit
             channel_layer = get_channel_layer()
             if channel_layer:
-                async_to_sync(channel_layer.group_send)(
+                transaction.on_commit(lambda: async_to_sync(channel_layer.group_send)(
                     f"match_{matched.id}",
                     {
                         'type': 'match_start',
@@ -146,7 +157,7 @@ class MatchmakeView(APIView):
                         'joiner_role': p2_role,
                         'match': matched_data,
                     }
-                )
+                ), robust=True)
 
             return Response({
                 'status': 'connected',

@@ -61,6 +61,10 @@ export const MatchmakingModal: FC = () => {
         {error && (
           <div className="matchmaking-error">
             <span>{error}</span>
+            <button onClick={async () => {
+              await multiplayerStore.cancelMatchmaking()
+              await multiplayerStore.startMatchmaking(searchMode)
+            }}>Try again</button>
           </div>
         )}
 

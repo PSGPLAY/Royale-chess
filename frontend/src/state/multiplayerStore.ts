@@ -93,6 +93,11 @@ class MultiplayerStore {
             const assignedRole = this.resolveRoleFromMatch(fresh, this.state.myRole || 'w')
             this.setState({ myRole: assignedRole })
             this.onMatchReady(fresh, assignedRole)
+          } else if (fresh.status === 'abandoned' || fresh.status === 'completed') {
+            if (this.timerInterval) clearInterval(this.timerInterval)
+            this.timerInterval = null
+            this.cleanupWebSocket()
+            this.setState({ activeMatch: null, error: 'This search expired. Please try again.' })
           }
         } catch {
           // ignore network glitch
@@ -246,7 +251,13 @@ class MultiplayerStore {
             }
           } else if (data.type === 'sync_state') {
             if (data.match) {
-              this.syncMatchState(data.match)
+              // The opponent may join before the socket finishes connecting.
+              if (this.state.isSearching && data.match.status === 'active') {
+                const assignedRole = this.resolveRoleFromMatch(data.match, this.state.myRole || role || 'w')
+                this.onMatchReady(data.match, assignedRole)
+              } else {
+                this.syncMatchState(data.match)
+              }
             }
           } else if (data.type === 'chat_message') {
             this.handleIncomingChat(data)
