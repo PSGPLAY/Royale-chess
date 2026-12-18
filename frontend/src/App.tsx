@@ -36,6 +36,7 @@ const FriendRequestNotifier: FC = () => {
       .catch(() => {})
 
     const interval = window.setInterval(() => {
+      if (document.hidden) return
       api.getFriends()
         .then((data) => {
           if (cancelled) return
@@ -61,7 +62,7 @@ const FriendRequestNotifier: FC = () => {
           prevCountRef.current = newCount
         })
         .catch(() => {})
-    }, 15000)
+    }, 30000)
 
     return () => {
       cancelled = true

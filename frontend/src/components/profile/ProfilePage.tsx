@@ -174,10 +174,11 @@ export const ProfilePage: FC = () => {
     loadFriends()
   }, [loadFriends])
 
-  // 2b. Real-time polling: check for new friend requests every 15 seconds
+  // 2b. Refresh the visible friends list periodically.
   useEffect(() => {
     if (!isAuthenticated) return
     const interval = window.setInterval(() => {
+      if (document.hidden) return
       api.getFriends()
         .then((freshData) => {
           setFriendsData((prev) => {
@@ -191,7 +192,7 @@ export const ProfilePage: FC = () => {
           })
         })
         .catch(() => {})
-    }, 15000)
+    }, 30000)
     return () => window.clearInterval(interval)
   }, [isAuthenticated, showToast])
 

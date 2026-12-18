@@ -21,15 +21,6 @@ export interface NavigationState {
 
 type Listener = () => void
 
-const VALID_MODES: GameModeId[] = [
-  'royale',
-  'normal',
-  'unranked_royale',
-  'pvp_royale',
-  'pvp_normal',
-  'blind',
-]
-
 const RESERVED_ROUTES = new Set([
   '',
   'home',
@@ -37,6 +28,7 @@ const RESERVED_ROUTES = new Set([
   'game',
   'play',
   'profile',
+  'player',
   'settings',
   'rankings',
   'leaderboard',
@@ -107,7 +99,7 @@ export function parseUrlToState(): NavigationState {
   }
 
   // 2. Profile routes: /profile, /profile/history, /profile/:username
-  if (lowerPath.startsWith('/profile')) {
+  if (lowerPath === '/profile' || lowerPath.startsWith('/profile/')) {
     const sub = parts[1]
     if (sub) {
       const lowerSub = sub.toLowerCase()
@@ -140,13 +132,12 @@ export function parseUrlToState(): NavigationState {
     }
   }
 
-  // 3. Game routes: /game, /game/royale, /game/normal, /game/pvp_royale, etc.
-  if (lowerPath.startsWith('/game') || lowerPath.startsWith('/play')) {
-    const modePart = parts[1] as GameModeId | undefined
-    const activeModeId = modePart && VALID_MODES.includes(modePart) ? modePart : 'royale'
+  // Only this local game supports direct URL startup. Other modes can still
+  // be launched from the menus without treating arbitrary paths as games.
+  if (path === '/game/pvp_normal') {
     return {
       currentScreen: 'game',
-      activeModeId,
+      activeModeId: 'pvp_normal',
       profileTab: 'overview',
     }
   }

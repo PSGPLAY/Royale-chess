@@ -10,11 +10,13 @@ const MATCH_TOKEN_PREFIX = 'royal_chess_match_token:'
 
 export class ApiError extends Error {
   readonly status: number
+  readonly retryAfterMs: number
 
-  constructor(message: string, status: number) {
+  constructor(message: string, status: number, retryAfterMs = 0) {
     super(message)
     this.name = 'ApiError'
     this.status = status
+    this.retryAfterMs = retryAfterMs
   }
 }
 
@@ -195,6 +197,10 @@ export interface MatchmakeResult {
 }
 
 class ApiClient {
+  private friendsCache: { token: string | null; data: FriendsListResponse; expires: number } | null = null
+  private friendsRequest: { token: string | null; promise: Promise<FriendsListResponse> } | null = null
+  private friendsBackoff: { token: string | null; until: number; delay: number } | null = null
+
   private getToken(): string | null {
     return localStorage.getItem('royal_chess_auth_token')
   }
@@ -214,7 +220,7 @@ class ApiClient {
     // makes DRF reject the request before the login/register view runs.
     const isPublicAuthRequest = /^\/api\/auth\/(login|register)\//.test(endpoint)
     const headers: Record<string, string> = {
-      'Content-Type': 'application/json',
+      ...(options.body ? { 'Content-Type': 'application/json' } : {}),
       ...(options.headers as Record<string, string> || {}),
     }
 
@@ -230,6 +236,13 @@ class ApiClient {
       ...options,
       headers,
     })
+
+    if (response.status === 429) {
+      const retryAfter = response.headers.get('Retry-After')
+      const seconds = retryAfter ? Number(retryAfter) : NaN
+      const delay = Number.isFinite(seconds) ? seconds * 1000 : retryAfter ? Date.parse(retryAfter) - Date.now() : 0
+      throw new ApiError('The service is temporarily limiting requests. Please try again later.', 429, Math.max(0, delay || 0))
+    }
 
     const data = await response.json().catch(() => ({}))
 
@@ -301,21 +314,58 @@ class ApiClient {
   }
 
   async getFriends(): Promise<FriendsListResponse> {
-    return this.request<FriendsListResponse>('/api/auth/friends/')
+    const token = this.getToken()
+    const now = Date.now()
+    if (this.friendsCache?.token === token && this.friendsCache.expires > now) return this.friendsCache.data
+    if (this.friendsRequest?.token === token) return this.friendsRequest.promise
+    if (this.friendsBackoff?.token === token && this.friendsBackoff.until > now) {
+      throw new ApiError('Friend updates are temporarily paused. Please try again later.', 429)
+    }
+
+    const promise = this.request<FriendsListResponse>('/api/auth/friends/')
+      .then((data) => {
+        if (this.getToken() === token) {
+          this.friendsCache = { token, data, expires: Date.now() + 30000 }
+          this.friendsBackoff = null
+        }
+        return data
+      })
+      .catch((error: unknown) => {
+        // Browsers also report edge-generated CORS failures as network errors.
+        if (this.getToken() === token && (error instanceof TypeError || (error instanceof ApiError && (error.status === 429 || error.status >= 500)))) {
+          const baseDelay = this.friendsBackoff?.token === token ? Math.min(this.friendsBackoff.delay * 2, 300000) : 30000
+          const delay = Math.max(baseDelay, error instanceof ApiError ? error.retryAfterMs : 0)
+          this.friendsBackoff = { token, delay, until: Date.now() + delay }
+        }
+        throw error
+      })
+      .finally(() => {
+        if (this.friendsRequest?.promise === promise) this.friendsRequest = null
+      })
+    this.friendsRequest = { token, promise }
+    return promise
+  }
+
+  private invalidateFriends(): void {
+    this.friendsCache = null
   }
 
   async sendFriendRequest(username: string): Promise<{ message: string; status: string; request?: FriendRequestData }> {
-    return this.request<{ message: string; status: string; request?: FriendRequestData }>('/api/auth/friends/request/', {
+    const result = await this.request<{ message: string; status: string; request?: FriendRequestData }>('/api/auth/friends/request/', {
       method: 'POST',
       body: JSON.stringify({ username }),
     })
+    this.invalidateFriends()
+    return result
   }
 
   async respondFriendRequest(requestId: number, action: 'accept' | 'reject'): Promise<{ message: string; status: string }> {
-    return this.request<{ message: string; status: string }>(`/api/auth/friends/${requestId}/respond/`, {
+    const result = await this.request<{ message: string; status: string }>(`/api/auth/friends/${requestId}/respond/`, {
       method: 'POST',
       body: JSON.stringify({ action }),
     })
+    this.invalidateFriends()
+    return result
   }
 
   async getFriendshipStatus(username: string): Promise<{ status: 'none' | 'friends' | 'pending_sent' | 'pending_received' | 'self'; request_id?: number }> {
