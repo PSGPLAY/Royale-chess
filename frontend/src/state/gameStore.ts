@@ -177,12 +177,23 @@ class GameStore {
     // Case 1: A piece was selected and player clicks a legal destination -> Move or Prompt Promotion
     if (selectedSquare && validMoves.includes(square)) {
       if (chessEngine.isPromotionMove(selectedSquare, square)) {
-        // Open promotion dialog
-        this.setState({
-          pendingPromotion: { from: selectedSquare, to: square },
-          selectedSquare: null,
-          validMoves: [],
-        })
+        let autoQueen = false
+        try {
+          const saved = localStorage.getItem('rc_user_settings')
+          if (saved) autoQueen = Boolean((JSON.parse(saved) as { autoQueen?: boolean }).autoQueen)
+        } catch {
+          autoQueen = false
+        }
+        if (autoQueen) {
+          this.executeMove(selectedSquare, square, 'q')
+        } else {
+          // Open promotion dialog
+          this.setState({
+            pendingPromotion: { from: selectedSquare, to: square },
+            selectedSquare: null,
+            validMoves: [],
+          })
+        }
       } else {
         this.executeMove(selectedSquare, square)
       }

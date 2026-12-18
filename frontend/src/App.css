@@ -7604,7 +7604,7 @@
 .rc-danger-title {
   font-size: 12px;
   font-weight: 800;
-  color: #fff;
+  color: #000;
   margin: 0 0 2px 0;
 }
 
@@ -10212,8 +10212,13 @@
   font-weight: 600;
 }
 
-.rc-replay-icon-gold { color: #f59e0b; }
-.rc-replay-icon-blue { color: #1d4ed8; }
+.rc-replay-icon-gold {
+  color: #f59e0b;
+}
+
+.rc-replay-icon-blue {
+  color: #1d4ed8;
+}
 
 .rc-replay-header-actions {
   display: flex;
@@ -10290,8 +10295,13 @@
   border-radius: 50%;
 }
 
-.rc-replay-dot.blue { background: #1d4ed8; }
-.rc-replay-dot.red { background: #dc2626; }
+.rc-replay-dot.blue {
+  background: #1d4ed8;
+}
+
+.rc-replay-dot.red {
+  background: #dc2626;
+}
 
 .rc-replay-pname {
   flex: 1;
@@ -10334,10 +10344,21 @@
   user-select: none;
 }
 
-.rc-replay-board.classic-board .rc-replay-sq.light { background: #eeeed2; }
-.rc-replay-board.classic-board .rc-replay-sq.dark { background: #769656; }
-.rc-replay-board.royale-board .rc-replay-sq.light { background: #f0d9b5; }
-.rc-replay-board.royale-board .rc-replay-sq.dark { background: #b58863; }
+.rc-replay-board.classic-board .rc-replay-sq.light {
+  background: #eeeed2;
+}
+
+.rc-replay-board.classic-board .rc-replay-sq.dark {
+  background: #769656;
+}
+
+.rc-replay-board.royale-board .rc-replay-sq.light {
+  background: #f0d9b5;
+}
+
+.rc-replay-board.royale-board .rc-replay-sq.dark {
+  background: #b58863;
+}
 
 .rc-replay-sq.last-move {
   box-shadow: inset 0 0 0 999px rgba(250, 204, 21, 0.42);
@@ -10478,8 +10499,13 @@
   font-weight: 800;
 }
 
-.rc-team-lbl.blue { color: #1d4ed8; }
-.rc-team-lbl.red { color: #dc2626; }
+.rc-team-lbl.blue {
+  color: #1d4ed8;
+}
+
+.rc-team-lbl.red {
+  color: #dc2626;
+}
 
 .rc-team-coins {
   display: inline-flex;
@@ -10511,9 +10537,21 @@
   background: #dcfce7;
 }
 
-.rc-replay-shop-chip .chip-icon { font-size: 15px; }
-.rc-replay-shop-chip .chip-name { font-weight: 700; color: #0f172a; font-size: 10px; }
-.rc-replay-shop-chip .chip-cost { font-weight: 800; color: #b45309; font-size: 10px; }
+.rc-replay-shop-chip .chip-icon {
+  font-size: 15px;
+}
+
+.rc-replay-shop-chip .chip-name {
+  font-weight: 700;
+  color: #0f172a;
+  font-size: 10px;
+}
+
+.rc-replay-shop-chip .chip-cost {
+  font-weight: 800;
+  color: #b45309;
+  font-size: 10px;
+}
 
 .rc-replay-step-badge {
   background: #eff6ff;
@@ -10604,7 +10642,12 @@
   border-color: #f59e0b;
 }
 
-.rr-num { font-weight: 800; color: #64748b; width: 24px; }
+.rr-num {
+  font-weight: 800;
+  color: #64748b;
+  width: 24px;
+}
+
 .rr-side {
   width: 18px;
   height: 18px;
@@ -10616,9 +10659,20 @@
   justify-content: center;
   color: #ffffff;
 }
-.rr-side.blue { background: #1d4ed8; }
-.rr-side.red { background: #dc2626; }
-.rr-desc { color: #0f172a; font-weight: 600; flex: 1; }
+
+.rr-side.blue {
+  background: #1d4ed8;
+}
+
+.rr-side.red {
+  background: #dc2626;
+}
+
+.rr-desc {
+  color: #0f172a;
+  font-weight: 600;
+  flex: 1;
+}
 
 @media (max-width: 760px) {
   .rc-replay-body {
@@ -10902,4 +10956,638 @@
 /* ── Deep Royal-Navy 3D Arena Backdrop ───────────────────────────── */
 .game-container {
   background: radial-gradient(ellipse at 50% 42%, #1d396d 0%, #0e1d3b 55%, #070e1d 100%) !important;
+}
+
+
+/* ═══════════════════════════════════════════════════════════════════
+   ROYAL CHESS — PHONE / MOBILE WEB-APP UI (<= 768px)
+   ═══════════════════════════════════════════════════════════════════ */
+.rc-mobile-bottom-nav {
+  display: none;
+}
+
+.rc-home-matches-mobile-list {
+  display: none;
+}
+
+@media (max-width: 768px) {
+
+  /* ── 1. Fixed Bottom App Navigation Bar ────────────────────────── */
+  .rc-mobile-bottom-nav {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 120;
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 6px;
+    padding: 8px 12px calc(8px + env(safe-area-inset-bottom, 0px));
+    background: rgba(255, 255, 255, 0.98);
+    border-top: 1px solid rgba(15, 23, 42, 0.1);
+    box-shadow: 0 -6px 24px rgba(15, 23, 42, 0.1);
+    backdrop-filter: blur(10px);
+  }
+
+  .rc-mbn-item {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+    background: transparent;
+    border: none;
+    border-radius: 12px;
+    padding: 7px 4px;
+    color: #475569;
+    font-size: 11px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.15s ease;
+  }
+
+  .rc-mbn-item.active {
+    background: #1d4ed8;
+    color: #ffffff;
+    box-shadow: 0 4px 12px rgba(29, 78, 216, 0.28);
+  }
+
+  /* ── 2. Shared Compact Mobile Top Header ───────────────────────── */
+  .rc-home-header-inner {
+    height: 56px;
+    padding: 0 12px;
+  }
+
+  .rc-home-nav,
+  .rc-settings-lobby-icon-btn {
+    display: none !important;
+  }
+
+  .rc-home-brand-icon {
+    width: 30px;
+    height: 30px;
+    border-radius: 8px;
+  }
+
+  .rc-home-brand-title {
+    font-size: 16px;
+  }
+
+  .rc-home-coins-pill {
+    padding: 5px 10px;
+    font-size: 12px;
+    gap: 5px;
+  }
+
+  .rc-home-user-pill {
+    padding: 3px;
+    border-radius: 999px;
+  }
+
+  .rc-home-user-name {
+    display: none;
+  }
+
+  /* ── 3. Home Page Phone Layout ─────────────────────────────────── */
+  .rc-home-main {
+    grid-template-columns: 1fr;
+    padding: 12px 12px 92px;
+    gap: 16px;
+  }
+
+  .rc-home-hero-card {
+    padding: 18px 16px;
+    border-radius: 18px;
+  }
+
+  .rc-home-hero-title {
+    font-size: 26px;
+  }
+
+  .rc-home-hero-desc {
+    font-size: 13px;
+    margin-bottom: 16px;
+  }
+
+  .rc-home-hero-ctas {
+    grid-template-columns: 1fr;
+    gap: 10px;
+  }
+
+  /* Keep Royale & Normal Mode side-by-side 2-col on phone */
+  .rc-home-modes-row {
+    grid-template-columns: repeat(2, 1fr);
+    gap: 10px;
+  }
+
+  .rc-home-mode-card {
+    padding: 12px;
+    border-radius: 16px;
+    gap: 8px;
+  }
+
+  .rc-home-mode-top {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 6px;
+  }
+
+  .rc-home-mode-title {
+    font-size: 14px;
+  }
+
+  .rc-home-mode-desc {
+    font-size: 11px;
+    line-height: 1.4;
+  }
+
+  .rc-home-mode-btn-primary,
+  .rc-home-mode-btn-soft {
+    padding: 9px 10px;
+    font-size: 12px;
+  }
+
+  /* Active Loadout horizontal compact card on phone */
+  .rc-home-loadout-section {
+    background: #ffffff;
+    border-radius: 18px;
+    padding: 14px 16px;
+    box-shadow: 0 8px 24px rgba(15, 23, 42, 0.07);
+  }
+
+  .rc-home-loadout-preview {
+    flex-direction: row;
+    align-items: center;
+    justify-content: flex-start;
+    padding: 8px 0 0;
+    gap: 14px;
+  }
+
+  .rc-home-loadout-board-art {
+    width: 68px;
+    height: 68px;
+    flex-shrink: 0;
+  }
+
+  .rc-home-loadout-image-frame {
+    width: 96px;
+    max-width: 96px;
+    flex-shrink: 0;
+  }
+
+  .rc-home-loadout-caption {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 4px;
+  }
+
+  /* Swap table for compact mobile match cards */
+  .rc-home-matches-table-wrap {
+    display: none;
+  }
+
+  .rc-home-matches-mobile-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .rc-home-match-mobile-card {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    background: rgba(255, 255, 255, 0.86);
+    border: 1px solid rgba(245, 158, 11, 0.3);
+    border-radius: 12px;
+    padding: 10px 12px;
+  }
+
+  .rc-hmm-info {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+  }
+
+  .rc-hmm-meta {
+    font-size: 11px;
+    color: #64748b;
+  }
+
+  .rc-hmm-meta strong {
+    color: #0f172a;
+  }
+
+  .rc-hmm-players {
+    font-size: 13px;
+    color: #0f172a;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .rc-hmm-score {
+    font-size: 11px;
+    color: #64748b;
+    font-weight: 700;
+  }
+
+  /* ── 4. Profile Page Phone Layout ──────────────────────────────── */
+  .rc-profile-screen .rc-profile-container {
+    padding: 12px 12px 92px;
+    gap: 12px;
+  }
+
+  .rc-profile-screen .rc-hero-card {
+    padding: 16px 14px;
+  }
+
+  .rc-profile-screen .rc-hero-main-content {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 12px;
+  }
+
+  .rc-profile-screen .rc-hero-actions-section {
+    width: 100%;
+  }
+
+  .rc-profile-screen .rc-hero-cta-buttons {
+    width: 100%;
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+  }
+
+  .rc-profile-screen .rc-btn-duel,
+  .rc-profile-screen .rc-btn-secondary {
+    width: 100%;
+    padding: 9px 6px;
+    font-size: 11px;
+    justify-content: center;
+  }
+
+  .rc-profile-screen .rc-modes-grid {
+    grid-template-columns: 1fr;
+    gap: 10px;
+  }
+
+  .rc-profile-screen .rc-mini-metrics-row {
+    grid-template-columns: repeat(3, 1fr);
+  }
+
+  .rc-profile-screen .rc-page-footer {
+    display: none;
+  }
+
+  /* ── 5. Settings Page Phone Layout ─────────────────────────────── */
+  .rc-settings-screen .rc-settings-subbar {
+    padding: 14px 12px 8px;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 10px;
+  }
+
+  .rc-settings-screen .rc-subbar-heading {
+    font-size: 22px;
+  }
+
+  .rc-settings-screen .rc-subbar-actions {
+    width: 100%;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+
+  .rc-settings-screen .rc-settings-main-wrap {
+    padding: 8px 12px 92px;
+  }
+
+  .rc-settings-screen .rc-settings-nav-list {
+    display: flex;
+    flex-direction: row;
+    overflow-x: auto;
+    gap: 6px;
+    padding: 8px;
+    scrollbar-width: none;
+  }
+
+  .rc-settings-screen .rc-settings-nav-list::-webkit-scrollbar {
+    display: none;
+  }
+
+  .rc-settings-screen .rc-snav-btn {
+    white-space: nowrap;
+    padding: 8px 12px;
+    font-size: 12px;
+  }
+
+  .rc-settings-screen .rc-armory-rank-box,
+  .rc-settings-screen .rc-settings-footer {
+    display: none;
+  }
+
+  .rc-settings-screen .rc-fields-two-col,
+  .rc-settings-screen .rc-socials-grid,
+  .rc-settings-screen .rc-board-themes-grid,
+  .rc-settings-screen .rc-piece-carvings-grid {
+    grid-template-columns: 1fr;
+  }
+
+  /* ── 6. Game & Replay Page Phone Layout (3D Board Untouched) ────── */
+  .game-header-banner {
+    padding: 8px 10px !important;
+    gap: 8px !important;
+    flex-wrap: wrap !important;
+  }
+
+  .header-left-actions {
+    width: 100%;
+    justify-content: space-between;
+  }
+
+  .header-status-group {
+    width: 100%;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 6px;
+  }
+
+  .header-status-group .status-pill {
+    order: 3;
+    width: 100%;
+    justify-content: center;
+    text-align: center;
+    padding: 6px 10px;
+    font-size: 12px;
+  }
+
+  .chess-player-banners-container {
+    width: calc(100% - 20px) !important;
+    top: 126px !important;
+    bottom: 84px !important;
+    align-items: stretch !important;
+  }
+
+  .chess-player-banners-container.has-royal-shop {
+    bottom: 132px !important;
+  }
+
+  .chess-player-banners-container .player-banner {
+    width: 100% !important;
+    max-width: none !important;
+    min-width: 0 !important;
+    padding: 6px 10px !important;
+  }
+
+  .game-hud-bar {
+    width: calc(100% - 16px) !important;
+    margin: 0 auto 8px !important;
+    padding: 8px 10px !important;
+    border-radius: 16px !important;
+    gap: 8px !important;
+  }
+
+  .game-hud-bar.classic-hud .hud-turn-indicator {
+    width: 100%;
+    justify-content: center;
+  }
+}
+
+
+/* ── Scrollable Screens Inside Fixed #root Viewport ──────────────── */
+.rc-home-screen,
+.rc-profile-screen,
+.rc-settings-screen {
+  height: 100%;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+/* ── Scrollable Landing Modals (Pass & Play & Find Online Match) ─── */
+.landing-modal-overlay {
+  height: 100dvh;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+@media (max-width: 768px) {
+  .landing-modal-overlay {
+    align-items: flex-start !important;
+    padding: 14px 12px 24px !important;
+  }
+
+  .landing-modal-card,
+  .landing-modal-card.online-selector-card {
+    width: 100% !important;
+    max-width: 100% !important;
+    max-height: calc(100dvh - 36px) !important;
+    overflow-y: auto !important;
+    -webkit-overflow-scrolling: touch;
+    padding: 18px 16px !important;
+    margin: 0 auto !important;
+  }
+
+  .online-modes-grid,
+  .pvp-options-grid {
+    grid-template-columns: 1fr !important;
+    gap: 12px !important;
+  }
+
+  /* Floating Save/Discard bar on mobile when settings are modified */
+  .rc-settings-screen .rc-subbar-actions {
+    position: fixed;
+    left: 12px;
+    right: 12px;
+    bottom: calc(74px + env(safe-area-inset-bottom, 0px));
+    z-index: 115;
+    background: rgba(255, 255, 255, 0.96);
+    border: 1.5px solid #f59e0b;
+    border-radius: 14px;
+    padding: 8px;
+    box-shadow: 0 10px 28px rgba(15, 23, 42, 0.18);
+    backdrop-filter: blur(8px);
+  }
+}
+
+
+/* ── Prevent Whole-Page Horizontal Shift on Settings (Mobile) ────── */
+.rc-settings-screen {
+  overflow-x: hidden;
+  width: 100%;
+  max-width: 100%;
+}
+
+@media (max-width: 768px) {
+  .rc-settings-screen .rc-settings-grid {
+    grid-template-columns: minmax(0, 1fr) !important;
+    width: 100%;
+    max-width: 100%;
+  }
+
+  .rc-settings-screen .rc-settings-sidebar,
+  .rc-settings-screen .rc-settings-content,
+  .rc-settings-screen .rc-settings-tab-pane,
+  .rc-settings-screen .rc-pane-card {
+    min-width: 0;
+    width: 100%;
+    max-width: 100%;
+    box-sizing: border-box;
+  }
+
+  .rc-settings-screen .rc-settings-nav-list {
+    width: 100%;
+    max-width: 100%;
+    box-sizing: border-box;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .rc-settings-screen .rc-snav-btn {
+    flex: 0 0 auto;
+  }
+
+  .rc-settings-screen .rc-avatar-config-row {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .rc-settings-screen .rc-avi-btn-row {
+    flex-wrap: wrap;
+  }
+}
+
+
+/* ── Desktop Tab Visibility + Mobile Stacked Settings Cards ──────── */
+@media (min-width: 769px) {
+  .rc-settings-screen .rc-settings-tab-pane {
+    display: none;
+  }
+  .rc-settings-screen .rc-settings-tab-pane.is-active-tab {
+    display: flex;
+  }
+}
+
+@media (max-width: 768px) {
+  /* Hide desktop sidebar & tab bar; stack all Settings sections vertically */
+  .rc-settings-screen .rc-settings-sidebar {
+    display: none !important;
+  }
+
+  .rc-settings-screen .rc-settings-content {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+
+  .rc-settings-screen .rc-settings-tab-pane {
+    display: flex !important;
+    flex-direction: column;
+    gap: 14px;
+  }
+
+  /* Crisp white cards with soft gold-cream border matching mobile mockup */
+  .rc-settings-screen .rc-pane-card {
+    background: #ffffff !important;
+    border: 1.5px solid #e2e8f0 !important;
+    border-radius: 18px !important;
+    padding: 18px 16px !important;
+    box-shadow: 0 6px 20px rgba(15, 23, 42, 0.06) !important;
+  }
+
+  .rc-settings-screen .rc-pane-title {
+    font-size: 16px !important;
+    margin-bottom: 4px;
+  }
+
+  /* Avatar row: square preview left + Upload Custom (blue) / Use Default (sand) stacked right */
+  .rc-settings-screen .rc-avatar-config-row {
+    flex-direction: row !important;
+    align-items: center !important;
+    gap: 14px !important;
+    background: #fdfbf7;
+    border: 1px solid #f3e8d2;
+    border-radius: 14px;
+    padding: 12px;
+  }
+
+  .rc-settings-screen .rc-active-avatar-wrap {
+    width: 68px;
+    height: 68px;
+    border-radius: 14px;
+    flex-shrink: 0;
+  }
+
+  .rc-settings-screen .rc-avi-config-controls {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .rc-settings-screen .rc-avi-btn-row {
+    flex-direction: column !important;
+    align-items: stretch !important;
+    gap: 8px !important;
+  }
+
+  .rc-settings-screen .rc-btn-gold-pill {
+    background: #1d4ed8 !important;
+    border-color: #1e40af !important;
+    color: #ffffff !important;
+    justify-content: center;
+  }
+
+  .rc-settings-screen .rc-btn-outline-pill {
+    background: #efeae1 !important;
+    border-color: #e5dec9 !important;
+    color: #0f172a !important;
+    justify-content: center;
+  }
+
+  .rc-settings-screen .rc-avi-limit-txt {
+    display: none;
+  }
+
+  /* Royal-blue toggle switches */
+  .rc-settings-screen .rc-switch input:checked + .rc-slider-round {
+    background: #1d4ed8 !important;
+  }
+
+  /* Clean 3D Theme cards on mobile */
+  .rc-settings-screen .rc-board-themes-grid {
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 10px !important;
+  }
+
+  .rc-settings-screen .rc-board-theme-card {
+    background: #fdfbf7 !important;
+    border: 1.5px solid #e2e8f0 !important;
+    border-radius: 14px !important;
+    padding: 12px !important;
+    text-align: left;
+  }
+
+  .rc-settings-screen .rc-board-theme-card.selected {
+    background: #eff6ff !important;
+    border-color: #1d4ed8 !important;
+  }
+}
+
+
+/* ── High-Contrast Toggle Switch (ON & OFF states) ──────────────── */
+.rc-settings-screen .rc-switch .rc-slider-round {
+  background: #cbd5e1 !important;
+  border: 1.5px solid #94a3b8 !important;
+  box-shadow: inset 0 1px 2px rgba(15, 23, 42, 0.12);
+}
+
+.rc-settings-screen .rc-switch .rc-slider-round::before {
+  background: #ffffff !important;
+  box-shadow: 0 1px 4px rgba(15, 23, 42, 0.28);
+}
+
+.rc-settings-screen .rc-switch input:checked + .rc-slider-round {
+  background: #1d4ed8 !important;
+  border-color: #1e40af !important;
 }

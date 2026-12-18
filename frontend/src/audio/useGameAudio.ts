@@ -42,12 +42,23 @@ export function useGameAudio(state: AudioGameState): void {
         c.capturedPieces.w.length + c.capturedPieces.b.length
       const wasCapture = currTotalCaps > prevTotalCaps
 
+      let checkAlarmEnabled = true
+      try {
+        const saved = localStorage.getItem('rc_user_settings')
+        if (saved) {
+          const parsed = JSON.parse(saved) as { checkAlarm?: boolean }
+          if (parsed.checkAlarm === false) checkAlarmEnabled = false
+        }
+      } catch {
+        // default true
+      }
+
       if (c.isCheckmate) {
-        audioEngine.playCheckmate()
+        if (checkAlarmEnabled) audioEngine.playCheckmate()
       } else if (c.isDraw) {
         audioEngine.playDraw()
       } else if (c.isCheck) {
-        audioEngine.playCheck()
+        if (checkAlarmEnabled) audioEngine.playCheck()
       } else if (wasCapture) {
         audioEngine.playCapture()
       } else {

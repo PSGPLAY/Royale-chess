@@ -19,6 +19,7 @@ import type {
 } from '../../api/client'
 import { audioEngine } from '../../audio/audioEngine'
 import { getGuestDisplayName } from '../../utils/guestSession'
+import { MobileBottomNav } from '../ui/MobileBottomNav'
 
 interface EngagementItem {
   id: string
@@ -376,13 +377,7 @@ export const ProfilePage: FC = () => {
                 className="rc-home-nav-link"
                 onClick={() => navigationStore.returnToLanding()}
               >
-                Play
-              </button>
-              <button
-                className="rc-home-nav-link"
-                onClick={() => navigationStore.returnToLanding()}
-              >
-                Pass &amp; Play
+                Home
               </button>
               <button
                 className="rc-home-nav-link"
@@ -1360,6 +1355,8 @@ export const ProfilePage: FC = () => {
         </div>
       )}
 
+      {/* Mobile App Bottom Navigation */}
+      <MobileBottomNav activeTab="profile" />
     </div>
   )
 }

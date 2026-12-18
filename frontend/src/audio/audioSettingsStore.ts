@@ -21,7 +21,7 @@ function loadInitialAudioSettings(): AudioSettings {
   const defaults: AudioSettings = {
     isMuted: false,
     masterVolume: 0.75,
-    ambientVolume: 0.5,
+    ambientVolume: 0,
     sfxVolume: 1.0,
     ambientEnabled: false,
   }
@@ -31,14 +31,13 @@ function loadInitialAudioSettings(): AudioSettings {
     if (!raw) return defaults
     const parsed = JSON.parse(raw) as Record<string, unknown>
     const masterVolume = typeof parsed.masterVol === 'number' ? Math.max(0, Math.min(1, parsed.masterVol / 100)) : defaults.masterVolume
-    const ambientVolume = typeof parsed.ambientVol === 'number' ? Math.max(0, Math.min(1, parsed.ambientVol / 100)) : defaults.ambientVolume
     const sfxVolume = typeof parsed.sfxVol === 'number' ? Math.max(0, Math.min(1, parsed.sfxVol / 100)) : defaults.sfxVolume
     return {
       isMuted: false,
       masterVolume,
-      ambientVolume,
+      ambientVolume: 0,
       sfxVolume,
-      ambientEnabled: ambientVolume > 0,
+      ambientEnabled: false,
     }
   } catch {
     return defaults
@@ -83,31 +82,20 @@ class AudioSettingsStore {
     this.setState({ sfxVolume: v })
   }
 
-  setAmbientVolume = (v: number): void => {
-    audioEngine.setAmbientVolume(v)
-    const enabled = v > 0
-    if (enabled && !this.state.ambientEnabled) {
-      audioEngine.startAmbient(v)
-    } else if (!enabled && this.state.ambientEnabled) {
-      audioEngine.stopAmbient()
-    }
-    this.setState({ ambientVolume: v, ambientEnabled: enabled })
+  setAmbientVolume = (_v: number): void => {
+    void _v
+    audioEngine.setAmbientVolume(0)
+    audioEngine.stopAmbient()
+    this.setState({ ambientVolume: 0, ambientEnabled: false })
   }
 
   toggleAmbient = (): void => {
-    const next = !this.state.ambientEnabled
-    if (next) {
-      audioEngine.startAmbient(this.state.ambientVolume)
-    } else {
-      audioEngine.stopAmbient()
-    }
-    this.setState({ ambientEnabled: next })
+    audioEngine.stopAmbient()
+    this.setState({ ambientEnabled: false, ambientVolume: 0 })
   }
 
   startAmbientIfEnabled = (): void => {
-    if (this.state.ambientEnabled && !this.state.isMuted) {
-      audioEngine.startAmbient(this.state.ambientVolume)
-    }
+    audioEngine.stopAmbient()
   }
 
   stopAmbient = (): void => {

@@ -12,6 +12,7 @@ import { audioEngine } from '../../audio/audioEngine'
 import { api } from '../../api/client'
 import { getEquippedThemeId, setEquippedThemeId } from '../3d/themes/themeStore'
 import { BUILT_IN_THEMES } from '../3d/themes/registry'
+import { MobileBottomNav } from '../ui/MobileBottomNav'
 
 type SettingsTab = 'profile' | 'theme' | 'audio' | 'gameplay' | 'account' | 'notifications'
 
@@ -39,6 +40,12 @@ interface SavedUserSettings {
   notifSound?: boolean
 }
 
+function isRenderableAvatar(avatar?: string | null): avatar is string {
+  return Boolean(
+    avatar && (avatar.startsWith('data:image/') || avatar.startsWith('/') || avatar.startsWith('http://') || avatar.startsWith('https://'))
+  )
+}
+
 function loadSavedSettings(): SavedUserSettings {
   try {
     const saved = localStorage.getItem('rc_user_settings')
@@ -59,10 +66,8 @@ export const SettingsPage: FC = () => {
   const [savedInitial] = useState<SavedUserSettings>(() => loadSavedSettings())
 
   // Form states
-  const [avatarImage, setAvatarImage] = useState<string>(() => {
-    return user?.avatar || localStorage.getItem('rc_user_avatar') || '/admiral-avatar.png'
-  })
-  const [displayName, setDisplayName] = useState(user?.nickname || user?.username || 'Player')
+  const [draftAvatar, setDraftAvatar] = useState<string | null>(null)
+  const [draftDisplayName, setDraftDisplayName] = useState<string | null>(null)
   const [honorificTitle, setHonorificTitle] = useState(savedInitial.honorificTitle || 'Grandmaster II')
   const [playerBio, setPlayerBio] = useState(
     savedInitial.playerBio || 'Chess tactician • Royale Mode enthusiast • Playing tactical chess games.'
@@ -74,17 +79,21 @@ export const SettingsPage: FC = () => {
   const [twitterHandle, setTwitterHandle] = useState(savedInitial.twitterHandle || '')
 
   // Theme states
-  const [equippedTheme, setEquippedTheme] = useState(() => getEquippedThemeId())
+  const [draftTheme, setDraftTheme] = useState<string | null>(null)
   const [uiHue, setUiHue] = useState(savedInitial.uiHue || 'gold')
   const [contrastDepth, setContrastDepth] = useState(savedInitial.contrastDepth ?? 92)
 
-  useEffect(() => {
-    const unsubscribe = authStore.subscribe(() => {
-      const profileTheme = authStore.getState().user?.equipped_theme_id
-      if (profileTheme) setEquippedTheme(profileTheme)
-    })
-    return () => { unsubscribe() }
-  }, [])
+  // Live-derived values from user profile unless player made local edits
+  const cachedAvatar = typeof localStorage !== 'undefined' ? localStorage.getItem('rc_user_avatar') : null
+  const avatarImage =
+    draftAvatar ??
+    (isRenderableAvatar(user?.avatar)
+      ? user.avatar
+      : isRenderableAvatar(cachedAvatar)
+        ? cachedAvatar
+        : '/admiral-avatar.png')
+  const displayName = draftDisplayName ?? (user?.nickname || user?.username || 'Player')
+  const equippedTheme = draftTheme ?? (user?.equipped_theme_id || getEquippedThemeId())
 
   // Audio states
   const [masterVol, setMasterVol] = useState(Math.round(audioSettings.masterVolume * 100))
@@ -99,11 +108,6 @@ export const SettingsPage: FC = () => {
   const [highlightLegal, setHighlightLegal] = useState(savedInitial.highlightLegal ?? true)
   const [clickConfirmation, setClickConfirmation] = useState(savedInitial.clickConfirmation ?? false)
 
-  // Account states
-  const [steamLinked, setSteamLinked] = useState(true)
-  const [discordLinked, setDiscordLinked] = useState(true)
-  const [googleLinked, setGoogleLinked] = useState(false)
-
   // Notifications states
   const [notifFriendReq, setNotifFriendReq] = useState(savedInitial.notifFriendReq ?? true)
   const [notifMatchInvite, setNotifMatchInvite] = useState(savedInitial.notifMatchInvite ?? true)
@@ -111,6 +115,60 @@ export const SettingsPage: FC = () => {
 
   // Feedback toast
   const [toastMsg, setToastMsg] = useState<string | null>(null)
+
+  const [savedPrefsSnapshot, setSavedPrefsSnapshot] = useState<string>(() =>
+    JSON.stringify({
+      honorificTitle,
+      playerBio,
+      homeFlag,
+      discordTag,
+      twitchUrl,
+      twitterHandle,
+      uiHue,
+      contrastDepth,
+      masterVol,
+      sfxVol,
+      sfxLibrary,
+      checkAlarm,
+      lowClockChime,
+      autoQueen,
+      preMoves,
+      highlightLegal,
+      clickConfirmation,
+      notifFriendReq,
+      notifMatchInvite,
+      notifSound,
+    })
+  )
+
+  const currentPrefsSnapshot = JSON.stringify({
+    honorificTitle,
+    playerBio,
+    homeFlag,
+    discordTag,
+    twitchUrl,
+    twitterHandle,
+    uiHue,
+    contrastDepth,
+    masterVol,
+    sfxVol,
+    sfxLibrary,
+    checkAlarm,
+    lowClockChime,
+    autoQueen,
+    preMoves,
+    highlightLegal,
+    clickConfirmation,
+    notifFriendReq,
+    notifMatchInvite,
+    notifSound,
+  })
+
+  const hasChanges =
+    draftAvatar !== null ||
+    draftDisplayName !== null ||
+    draftTheme !== null ||
+    currentPrefsSnapshot !== savedPrefsSnapshot
 
   const showToast = (msg: string, duration = 3500) => {
     setToastMsg(msg)
@@ -169,7 +227,7 @@ export const SettingsPage: FC = () => {
         if (ctx) {
           ctx.drawImage(img, 0, 0, width, height)
           const compressedDataUrl = canvas.toDataURL('image/jpeg', 0.85)
-          setAvatarImage(compressedDataUrl)
+          setDraftAvatar(compressedDataUrl)
           showToast('Custom profile picture uploaded! Click Save to apply.')
         }
       }
@@ -180,7 +238,7 @@ export const SettingsPage: FC = () => {
 
   const handleUseDefaultAvatar = () => {
     audioEngine.playButtonClick()
-    setAvatarImage('/admiral-avatar.png')
+    setDraftAvatar('/admiral-avatar.png')
     showToast('Default profile picture selected! Click Save to apply.')
   }
 
@@ -231,6 +289,10 @@ export const SettingsPage: FC = () => {
         authStore.updateUser(updatedProfile)
       }
 
+      setSavedPrefsSnapshot(currentPrefsSnapshot)
+      setDraftAvatar(null)
+      setDraftDisplayName(null)
+      setDraftTheme(null)
       showToast('Settings saved successfully!')
     } catch {
       showToast('Failed to save settings.')
@@ -240,10 +302,38 @@ export const SettingsPage: FC = () => {
   // Handle discarding changes
   const handleDiscard = () => {
     audioEngine.playButtonClick()
-    setDisplayName(user?.nickname || user?.username || 'Player')
-    setAvatarImage(user?.avatar || localStorage.getItem('rc_user_avatar') || '/admiral-avatar.png')
-    setMasterVol(Math.round(audioSettings.masterVolume * 100))
-    setSfxVol(Math.round(audioSettings.sfxVolume * 100))
+    setDraftAvatar(null)
+    setDraftDisplayName(null)
+    setDraftTheme(null)
+    try {
+      const snap = JSON.parse(savedPrefsSnapshot) as Record<string, unknown>
+      setHonorificTitle((snap.honorificTitle as string) || 'Grandmaster II')
+      setPlayerBio((snap.playerBio as string) || '')
+      setHomeFlag((snap.homeFlag as string) || 'IN India')
+      setDiscordTag((snap.discordTag as string) || '')
+      setTwitchUrl((snap.twitchUrl as string) || '')
+      setTwitterHandle((snap.twitterHandle as string) || '')
+      setUiHue((snap.uiHue as string) || 'gold')
+      setContrastDepth((snap.contrastDepth as number) ?? 92)
+      const mv = (snap.masterVol as number) ?? 70
+      const sv = (snap.sfxVol as number) ?? 80
+      setMasterVol(mv)
+      setSfxVol(sv)
+      audioSettingsStore.setVolume(mv / 100)
+      audioSettingsStore.setSfxVolume(sv / 100)
+      setSfxLibrary((snap.sfxLibrary as string) || 'classic_wood')
+      setCheckAlarm((snap.checkAlarm as boolean) ?? true)
+      setLowClockChime((snap.lowClockChime as boolean) ?? true)
+      setAutoQueen((snap.autoQueen as boolean) ?? false)
+      setPreMoves((snap.preMoves as boolean) ?? true)
+      setHighlightLegal((snap.highlightLegal as boolean) ?? true)
+      setClickConfirmation((snap.clickConfirmation as boolean) ?? false)
+      setNotifFriendReq((snap.notifFriendReq as boolean) ?? true)
+      setNotifMatchInvite((snap.notifMatchInvite as boolean) ?? true)
+      setNotifSound((snap.notifSound as boolean) ?? true)
+    } catch {
+      // ignore
+    }
     showToast('Changes reverted.', 2500)
   }
 
@@ -285,13 +375,7 @@ export const SettingsPage: FC = () => {
                 className="rc-home-nav-link"
                 onClick={() => navigationStore.returnToLanding()}
               >
-                Play
-              </button>
-              <button
-                className="rc-home-nav-link"
-                onClick={() => navigationStore.returnToLanding()}
-              >
-                Pass &amp; Play
+                Home
               </button>
               <button
                 className="rc-home-nav-link active"
@@ -358,15 +442,17 @@ export const SettingsPage: FC = () => {
           <span className="rc-subbar-tag">PLAYER SETTINGS</span>
           <h2 className="rc-subbar-heading">Account Settings</h2>
         </div>
-        <div className="rc-subbar-actions">
-          <button className="rc-btn-discard" onClick={handleDiscard}>
-            Discard
-          </button>
-          <button className="rc-btn-save-gold" onClick={handleSaveChanges}>
-            <Check size={16} />
-            <span>Save Changes</span>
-          </button>
-        </div>
+        {hasChanges && (
+          <div className="rc-subbar-actions">
+            <button className="rc-btn-discard" onClick={handleDiscard}>
+              Discard
+            </button>
+            <button className="rc-btn-save-gold" onClick={handleSaveChanges}>
+              <Check size={16} />
+              <span>Save Changes</span>
+            </button>
+          </div>
+        )}
       </div>
 
       {/* Action Toast */}
@@ -476,8 +562,7 @@ export const SettingsPage: FC = () => {
           <section className="rc-settings-content">
 
             {/* ════ TAB 1: PROFILE & IDENTITY ════ */}
-            {activeTab === 'profile' && (
-              <div className="rc-settings-tab-pane">
+            <div className={`rc-settings-tab-pane ${activeTab === 'profile' ? 'is-active-tab' : ''}`}>
 
                 {/* Card 1: Avatar */}
                 <div className="rc-pane-card">
@@ -489,7 +574,12 @@ export const SettingsPage: FC = () => {
                   <div className="rc-avatar-config-row">
                     {/* Active preview */}
                     <div className="rc-active-avatar-wrap">
-                      <img src={avatarImage} alt="Profile" className="rc-active-avi-img" />
+                      <img
+                        src={isRenderableAvatar(avatarImage) ? avatarImage : '/admiral-avatar.png'}
+                        alt="Profile"
+                        className="rc-active-avi-img"
+                        onError={() => setDraftAvatar('/admiral-avatar.png')}
+                      />
                       <span className="rc-avi-active-tag">ACTIVE</span>
                     </div>
 
@@ -528,7 +618,7 @@ export const SettingsPage: FC = () => {
                         <input
                           type="text"
                           value={displayName}
-                          onChange={(e) => setDisplayName(e.target.value)}
+                          onChange={(e) => setDraftDisplayName(e.target.value)}
                           className="rc-pane-input"
                         />
                         <CheckCircle2 size={15} className="rc-input-check-icon" />
@@ -642,11 +732,9 @@ export const SettingsPage: FC = () => {
                 </div>
 
               </div>
-            )}
 
             {/* ════ TAB 2: THEME & BOARD ════ */}
-            {activeTab === 'theme' && (
-              <div className="rc-settings-tab-pane">
+            <div className={`rc-settings-tab-pane ${activeTab === 'theme' ? 'is-active-tab' : ''}`}>
                 <div className="rc-pane-card">
                   <h3 className="rc-pane-title">Theme &amp; Board Appearance</h3>
                   <p className="rc-pane-sub">
@@ -660,7 +748,11 @@ export const SettingsPage: FC = () => {
                         type="button"
                         key={theme.theme_id}
                         className={`rc-board-theme-card ${equippedTheme === theme.theme_id ? 'selected' : ''}`}
-                        onClick={() => setEquippedTheme(theme.theme_id)}
+                        onClick={() => {
+                          audioEngine.playButtonClick()
+                          setDraftTheme(theme.theme_id)
+                          setEquippedThemeId(theme.theme_id)
+                        }}
                       >
                         <h5 className="rc-btheme-name">{theme.name}</h5>
                         <span className="rc-btheme-desc">{theme.description || 'Use the built-in 3D pieces.'}</span>
@@ -708,11 +800,9 @@ export const SettingsPage: FC = () => {
                   </div>
                 </div>
               </div>
-            )}
 
             {/* ════ TAB 3: AUDIO & SOUND FX ════ */}
-            {activeTab === 'audio' && (
-              <div className="rc-settings-tab-pane">
+            <div className={`rc-settings-tab-pane ${activeTab === 'audio' ? 'is-active-tab' : ''}`}>
                 <div className="rc-pane-card">
                   <h3 className="rc-pane-title">Audio &amp; Sound Effects</h3>
                   <p className="rc-pane-sub">
@@ -823,11 +913,9 @@ export const SettingsPage: FC = () => {
 
                 </div>
               </div>
-            )}
 
             {/* ════ TAB 4: GAMEPLAY & CLOCKS ════ */}
-            {activeTab === 'gameplay' && (
-              <div className="rc-settings-tab-pane">
+            <div className={`rc-settings-tab-pane ${activeTab === 'gameplay' ? 'is-active-tab' : ''}`}>
                 <div className="rc-pane-card">
                   <h3 className="rc-pane-title">Gameplay &amp; Clock Controls</h3>
                   <p className="rc-pane-sub">
@@ -897,104 +985,96 @@ export const SettingsPage: FC = () => {
                   </div>
                 </div>
               </div>
-            )}
 
             {/* ════ TAB 5: ACCOUNT & SECURITY ════ */}
-            {activeTab === 'account' && (
-              <div className="rc-settings-tab-pane">
+            <div className={`rc-settings-tab-pane ${activeTab === 'account' ? 'is-active-tab' : ''}`}>
                 <div className="rc-pane-card">
-                  <h3 className="rc-pane-title">Linked Accounts</h3>
+                  <h3 className="rc-pane-title">Account &amp; Session</h3>
                   <p className="rc-pane-sub">
-                    Connect and sync your account across platforms.
+                    Manage your Royal Chess login status and account security.
                   </p>
 
                   <div className="rc-linked-accounts-list" style={{ marginTop: 14 }}>
                     <div className="rc-linked-acc-card">
                       <div className="rc-la-info">
-                        <CheckCircle2 size={16} className="rc-la-check" />
+                        {isAuthenticated && user ? (
+                          <CheckCircle2 size={16} className="rc-la-check" />
+                        ) : (
+                          <div className="rc-la-empty-circle" />
+                        )}
                         <div>
-                          <h5 className="rc-la-name">Steam Sync</h5>
-                          <span className="rc-la-status">Connected</span>
+                          <h5 className="rc-la-name">
+                            {isAuthenticated && user ? `@${user.username}` : 'Guest Session'}
+                          </h5>
+                          <span className="rc-la-status">
+                            {isAuthenticated && user
+                              ? `${user.rating_elo} ELO • ${user.persistent_coins.toLocaleString()} Coins`
+                              : 'Sign in to sync your ELO, coins, and match history'}
+                          </span>
                         </div>
                       </div>
-                      <button
-                        className="rc-btn-la-unlink"
-                        onClick={() => setSteamLinked(!steamLinked)}
-                      >
-                        {steamLinked ? 'UNLINK' : 'CONNECT'}
-                      </button>
-                    </div>
-
-                    <div className="rc-linked-acc-card">
-                      <div className="rc-la-info">
-                        <CheckCircle2 size={16} className="rc-la-check" />
-                        <div>
-                          <h5 className="rc-la-name">Discord Auth</h5>
-                          <span className="rc-la-status">Connected</span>
-                        </div>
-                      </div>
-                      <button
-                        className="rc-btn-la-unlink"
-                        onClick={() => setDiscordLinked(!discordLinked)}
-                      >
-                        {discordLinked ? 'UNLINK' : 'CONNECT'}
-                      </button>
-                    </div>
-
-                    <div className="rc-linked-acc-card">
-                      <div className="rc-la-info">
-                        <div className="rc-la-empty-circle" />
-                        <div>
-                          <h5 className="rc-la-name">Google Play</h5>
-                          <span className="rc-la-status rc-la-dim">Not Linked</span>
-                        </div>
-                      </div>
-                      <button
-                        className="rc-btn-la-connect"
-                        onClick={() => setGoogleLinked(!googleLinked)}
-                      >
-                        {googleLinked ? 'UNLINK' : 'CONNECT'}
-                      </button>
+                      {isAuthenticated ? (
+                        <button
+                          className="rc-btn-la-unlink"
+                          onClick={async () => {
+                            audioEngine.playButtonClick()
+                            await authStore.logout()
+                            navigationStore.returnToLanding()
+                          }}
+                        >
+                          Log Out
+                        </button>
+                      ) : (
+                        <button
+                          className="rc-btn-la-connect"
+                          onClick={() => {
+                            audioEngine.playButtonClick()
+                            authStore.openAuthModal()
+                          }}
+                        >
+                          Log In
+                        </button>
+                      )}
                     </div>
                   </div>
                 </div>
 
                 {/* Danger Zone */}
-                <div className="rc-pane-card rc-danger-zone-card" style={{ marginTop: 16 }}>
-                  <span className="rc-danger-zone-tag">DANGER ZONE</span>
-                  <h3 className="rc-pane-title">Account Danger Zone</h3>
-                  <p className="rc-pane-sub">
-                    Permanent and irreversible actions for your account.
-                  </p>
+                {isAuthenticated && (
+                  <div className="rc-pane-card rc-danger-zone-card" style={{ marginTop: 16 }}>
+                    <span className="rc-danger-zone-tag">DANGER ZONE</span>
+                    <h3 className="rc-pane-title">Account Danger Zone</h3>
+                    <p className="rc-pane-sub">
+                      Permanent and irreversible actions for your account.
+                    </p>
 
-                  <div className="rc-danger-actions-list" style={{ marginTop: 14 }}>
-                    <div className="rc-danger-row">
-                      <div>
-                        <h5 className="rc-danger-title">Delete Account</h5>
-                        <p className="rc-danger-sub">Permanently deletes your account, coins, and stats.</p>
+                    <div className="rc-danger-actions-list" style={{ marginTop: 14 }}>
+                      <div className="rc-danger-row">
+                        <div>
+                          <h5 className="rc-danger-title">Delete Account</h5>
+                          <p className="rc-danger-sub">Permanently deletes your account, coins, and stats.</p>
+                        </div>
+                        <button
+                          className="rc-btn-danger-red"
+                          onClick={async () => {
+                            if (window.confirm('Are you sure you want to permanently delete your account? This action cannot be undone.')) {
+                              await authStore.deleteAccount()
+                              localStorage.removeItem('rc_user_avatar')
+                              localStorage.removeItem('rc_user_settings')
+                              navigationStore.returnToLanding()
+                            }
+                          }}
+                        >
+                          Delete Account
+                        </button>
                       </div>
-                      <button
-                        className="rc-btn-danger-red"
-                        onClick={async () => {
-                          if (window.confirm('Are you sure you want to permanently delete your account? This action cannot be undone.')) {
-                            await authStore.deleteAccount()
-                            localStorage.removeItem('rc_user_avatar')
-                            localStorage.removeItem('rc_user_settings')
-                            navigationStore.returnToLanding()
-                          }
-                        }}
-                      >
-                        Delete Account
-                      </button>
                     </div>
                   </div>
-                </div>
+                )}
               </div>
-            )}
 
             {/* ════ TAB 6: NOTIFICATIONS ════ */}
-            {activeTab === 'notifications' && (
-              <div className="rc-settings-tab-pane">
+            <div className={`rc-settings-tab-pane ${activeTab === 'notifications' ? 'is-active-tab' : ''}`}>
                 <div className="rc-pane-card">
                   <h3 className="rc-pane-title">Notifications</h3>
                   <p className="rc-pane-sub">
@@ -1049,8 +1129,6 @@ export const SettingsPage: FC = () => {
                   </div>
                 </div>
               </div>
-            )}
-
           </section>
         </div>
       </main>
@@ -1070,6 +1148,9 @@ export const SettingsPage: FC = () => {
           </div>
         </div>
       </footer>
+
+      {/* Mobile App Bottom Navigation */}
+      <MobileBottomNav activeTab="settings" />
     </div>
   )
 }

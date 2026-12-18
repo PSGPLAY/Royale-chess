@@ -12,6 +12,7 @@ import { api } from '../../api/client'
 import type { MatchData, FriendsListResponse } from '../../api/client'
 import { PvPModeSelectorModal } from './PvPModeSelectorModal'
 import { OnlineModeSelectorModal } from '../multiplayer/OnlineModeSelectorModal'
+import { MobileBottomNav } from '../ui/MobileBottomNav'
 import { audioEngine } from '../../audio/audioEngine'
 import { getGuestDisplayName } from '../../utils/guestSession'
 import { useEquippedThemeId } from '../3d/themes/themeStore'
@@ -139,16 +140,7 @@ export const LandingPage: FC = () => {
             </div>
 
             <nav className="rc-home-nav">
-              <button className="rc-home-nav-link active">Play</button>
-              <button
-                className="rc-home-nav-link"
-                onClick={() => {
-                  audioEngine.playButtonClick()
-                  setIsPvPModalOpen(true)
-                }}
-              >
-                Pass &amp; Play
-              </button>
+              <button className="rc-home-nav-link active">Home</button>
               <button
                 className="rc-home-nav-link"
                 onClick={() => {
@@ -326,68 +318,111 @@ export const LandingPage: FC = () => {
                 </p>
               </div>
             ) : (
-              <div className="rc-home-matches-table-wrap">
-                <table className="rc-home-matches-table">
-                  <thead>
-                    <tr>
-                      <th>MODE</th>
-                      <th>PLAYERS</th>
-                      <th>RESULTS</th>
-                      <th>MOVES</th>
-                      <th>DATE</th>
-                      <th>WATCH</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {displayMatches.map((match) => {
-                      const isRoyale = match.mode.includes('royale')
-                      const whiteName = match.white_username || match.white_guest_name || 'White'
-                      const blackName = match.black_username || match.black_guest_name || 'Black'
-                      const whiteScore = match.winner === 'w' ? '1' : match.winner === 'draw' ? '½' : '0'
-                      const blackScore = match.winner === 'b' ? '1' : match.winner === 'draw' ? '½' : '0'
-                      const formattedDate = match.created_at
-                        ? new Date(match.created_at).toISOString().slice(0, 10)
-                        : '—'
+              <>
+                <div className="rc-home-matches-table-wrap">
+                  <table className="rc-home-matches-table">
+                    <thead>
+                      <tr>
+                        <th>MODE</th>
+                        <th>PLAYERS</th>
+                        <th>RESULTS</th>
+                        <th>MOVES</th>
+                        <th>DATE</th>
+                        <th>WATCH</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {displayMatches.map((match) => {
+                        const isRoyale = match.mode.includes('royale')
+                        const whiteName = match.white_username || match.white_guest_name || 'White'
+                        const blackName = match.black_username || match.black_guest_name || 'Black'
+                        const whiteScore = match.winner === 'w' ? '1' : match.winner === 'draw' ? '½' : '0'
+                        const blackScore = match.winner === 'b' ? '1' : match.winner === 'draw' ? '½' : '0'
+                        const formattedDate = match.created_at
+                          ? new Date(match.created_at).toISOString().slice(0, 10)
+                          : '—'
 
-                      return (
-                        <tr key={match.id}>
-                          <td className="rc-home-td-mode">
-                            {isRoyale ? 'Royale' : 'Normal'}
-                          </td>
-                          <td className="rc-home-td-players">
-                            <span className="rc-home-player-top">{whiteName}</span>
-                            <span className="rc-home-player-sub">{blackName}</span>
-                          </td>
-                          <td className="rc-home-td-results">
-                            <span className={match.winner === 'w' ? 'rc-res-win' : 'rc-res-muted'}>
-                              {whiteScore}
-                            </span>
-                            <span className={match.winner === 'b' ? 'rc-res-win' : 'rc-res-muted'}>
-                              {blackScore}
-                            </span>
-                          </td>
-                          <td className="rc-home-td-moves">{match.move_count}</td>
-                          <td className="rc-home-td-date">{formattedDate}</td>
-                          <td>
-                            <button
-                              type="button"
-                              className="rc-home-watch-btn"
-                              onClick={() => {
-                                audioEngine.playButtonClick()
-                                navigationStore.openReplayPage(match)
-                              }}
-                              title="Watch match replay"
-                            >
-                              <Eye size={13} />
-                              <span>Watch</span>
-                            </button>
-                          </td>
-                        </tr>
-                      )
-                    })}
-                  </tbody>
-                </table>
-              </div>
+                        return (
+                          <tr key={match.id}>
+                            <td className="rc-home-td-mode">
+                              {isRoyale ? 'Royale' : 'Normal'}
+                            </td>
+                            <td className="rc-home-td-players">
+                              <span className="rc-home-player-top">{whiteName}</span>
+                              <span className="rc-home-player-sub">{blackName}</span>
+                            </td>
+                            <td className="rc-home-td-results">
+                              <span className={match.winner === 'w' ? 'rc-res-win' : 'rc-res-muted'}>
+                                {whiteScore}
+                              </span>
+                              <span className={match.winner === 'b' ? 'rc-res-win' : 'rc-res-muted'}>
+                                {blackScore}
+                              </span>
+                            </td>
+                            <td className="rc-home-td-moves">{match.move_count}</td>
+                            <td className="rc-home-td-date">{formattedDate}</td>
+                            <td>
+                              <button
+                                type="button"
+                                className="rc-home-watch-btn"
+                                onClick={() => {
+                                  audioEngine.playButtonClick()
+                                  navigationStore.openReplayPage(match)
+                                }}
+                                title="Watch match replay"
+                              >
+                                <Eye size={13} />
+                                <span>Watch</span>
+                              </button>
+                            </td>
+                          </tr>
+                        )
+                      })}
+                    </tbody>
+                  </table>
+                </div>
+
+                {/* Mobile card list for Recent Matches */}
+                <div className="rc-home-matches-mobile-list">
+                  {displayMatches.map((match) => {
+                    const isRoyale = match.mode.includes('royale')
+                    const whiteName = match.white_username || match.white_guest_name || 'White'
+                    const blackName = match.black_username || match.black_guest_name || 'Black'
+                    const resultText =
+                      match.winner === 'w' ? '1 - 0' : match.winner === 'b' ? '0 - 1' : match.winner === 'draw' ? '½ - ½' : '—'
+                    const formattedDate = match.created_at
+                      ? new Date(match.created_at).toISOString().slice(0, 10)
+                      : '—'
+
+                    return (
+                      <div key={`mob-${match.id}`} className="rc-home-match-mobile-card">
+                        <div className="rc-hmm-info">
+                          <span className="rc-hmm-meta">
+                            <strong>{isRoyale ? 'Royale' : 'Normal'}</strong> • {formattedDate}
+                          </span>
+                          <span className="rc-hmm-players">
+                            <strong>{whiteName}</strong> vs <strong>{blackName}</strong>
+                          </span>
+                          <span className="rc-hmm-score">
+                            <span className="rc-res-win">{resultText}</span> • {match.move_count} moves
+                          </span>
+                        </div>
+                        <button
+                          type="button"
+                          className="rc-home-watch-btn"
+                          onClick={() => {
+                            audioEngine.playButtonClick()
+                            navigationStore.openReplayPage(match)
+                          }}
+                        >
+                          <Eye size={13} />
+                          <span>Watch</span>
+                        </button>
+                      </div>
+                    )
+                  })}
+                </div>
+              </>
             )}
           </section>
         </div>
@@ -616,6 +651,9 @@ export const LandingPage: FC = () => {
         isOpen={isOnlineModalOpen}
         onClose={() => setIsOnlineModalOpen(false)}
       />
+
+      {/* Mobile App Bottom Navigation */}
+      <MobileBottomNav activeTab="play" />
     </div>
   )
 }

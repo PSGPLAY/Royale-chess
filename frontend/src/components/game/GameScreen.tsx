@@ -1,5 +1,4 @@
 import type { FC } from 'react'
-import { useEffect } from 'react'
 import { BoardScene } from '../3d/BoardScene'
 import { GameHeader } from '../ui/GameHeader'
 import { PlayerBanners } from '../ui/PlayerBanners'
@@ -10,7 +9,6 @@ import { MoveHistoryPanel } from '../ui/MoveHistoryPanel'
 import { MatchChatPanel } from '../ui/MatchChatPanel'
 import { useGameStore } from '../../state/gameStore'
 import { useGameAudio } from '../../audio/useGameAudio'
-import { audioSettingsStore } from '../../audio/audioSettingsStore'
 
 const GameScreen: FC = () => {
   const { turn, isCheck, isCheckmate, isDraw, lastMove, capturedPieces, gameOver, pendingPromotion } =
@@ -26,11 +24,6 @@ const GameScreen: FC = () => {
     gameOver,
     pendingPromotion,
   })
-
-  useEffect(() => {
-    audioSettingsStore.startAmbientIfEnabled()
-    return () => audioSettingsStore.stopAmbient()
-  }, [])
 
   return (
     <div className="game-container">
