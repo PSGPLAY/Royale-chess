@@ -2,10 +2,11 @@ import react from '@vitejs/plugin-react'
 import { defineConfig } from 'vite'
 
 import { cloudflare } from "@cloudflare/vite-plugin";
+import { themeManifestPlugin } from './themeManifestPlugin.ts'
 
 // https://vite.dev/config/
 export default defineConfig({
-  plugins: [react(), ...(process.env.VERCEL ? [] : [cloudflare()])],
+  plugins: [react(), themeManifestPlugin(), ...(process.env.VERCEL ? [] : [cloudflare()])],
   server: {
     host: true,
     port: 5173,

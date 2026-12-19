@@ -2,15 +2,26 @@
   "theme_id": "boxing",
   "name": "Boxing Championship",
   "description": "The board is the Boxing Championship arena.",
+  "rarity": "rare",
+  "is_starter": true,
+  "is_active": true,
+  "thumbnail_url": "Active layout.png",
   "assets": {
     "board": "Board.glb",
-    "pieces": {
-      "king": "Red_King.glb",
-      "queen": "Red_Queen.glb",
-      "rook": "Red_Rook.glb",
-      "bishop": "Red_Bishop.glb",
-      "knight": "Red_Knight.glb",
-      "pawn": "Red_pawn.glb"
+    "teamPieces": {
+      "king": { "blue": "Blue_King.glb", "red": "Red_King.glb" },
+      "queen": { "blue": "Blue_Queen.glb", "red": "Red_Queen.glb" },
+      "rook": { "blue": "Blue_Rook.glb", "red": "Red_Rook.glb" },
+      "bishop": { "blue": "Blue_Bishop.glb", "red": "Red_Bishop.glb" },
+      "knight": { "blue": "Blue_Knight.glb", "red": "Red_Knight.glb" },
+      "pawn": { "blue": "Blue_pawn.glb", "red": "Red_Pawn.glb" }
     }
+  },
+  "board_layout": {
+    "scale": 1,
+    "vertical_offset": -1.55,
+    "hide_nodes": ["Circle", "Circle.001"],
+    "flat_surface_nodes": ["Board_Squares_Dark", "Board_Squares_Light", "Ring_Canvas"],
+    "arena_base": true
   }
 }

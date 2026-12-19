@@ -4,6 +4,35 @@ from django.db.models.signals import post_save
 from django.dispatch import receiver
 
 
+class Theme(models.Model):
+    class Rarity(models.TextChoices):
+        COMMON = 'common', 'Common'
+        RARE = 'rare', 'Rare'
+        EPIC = 'epic', 'Epic'
+        LEGENDARY = 'legendary', 'Legendary'
+
+    theme_id = models.SlugField(max_length=50, primary_key=True)
+    name = models.CharField(max_length=100)
+    description = models.TextField(blank=True)
+    rarity = models.CharField(max_length=16, choices=Rarity.choices, default=Rarity.COMMON)
+    is_starter = models.BooleanField(default=False)
+    is_active = models.BooleanField(default=True)
+    # Optional future shop price in persistent account coins.
+    price = models.PositiveIntegerField(null=True, blank=True)
+
+    def __str__(self):
+        return self.name
+
+
+class ThemeOwnership(models.Model):
+    user = models.ForeignKey(User, on_delete=models.CASCADE, related_name='theme_ownerships')
+    theme = models.ForeignKey(Theme, on_delete=models.CASCADE, related_name='ownerships')
+    acquired_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=['user', 'theme'], name='unique_user_theme')]
+
+
 class PlayerProfile(models.Model):
     user = models.OneToOneField(User, on_delete=models.CASCADE, related_name='profile')
     nickname = models.CharField(max_length=50, blank=True)

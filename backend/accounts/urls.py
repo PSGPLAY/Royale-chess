@@ -11,9 +11,11 @@ from .views import (
     SendFriendRequestView,
     RespondFriendRequestView,
     FriendshipStatusView,
+    ThemeCatalogView,
 )
 
 urlpatterns = [
+    path('themes/', ThemeCatalogView.as_view(), name='theme-catalog'),
     path('register/', RegisterView.as_view(), name='auth-register'),
     path('login/', LoginView.as_view(), name='auth-login'),
     path('logout/', LogoutView.as_view(), name='auth-logout'),

@@ -64,7 +64,7 @@ export const AnimatedPiece: FC<AnimatedPieceProps> = ({
   const theme = BUILT_IN_THEMES.find((item) => item.theme_id === visibleThemeId)
   const pieceName = ({ k: 'king', q: 'queen', r: 'rook', b: 'bishop', n: 'knight', p: 'pawn' } as const)[piece.type]
   const team = piece.color === 'w' ? 'blue' : 'red'
-  const modelUrl = theme?.assets.teamPieces?.[pieceName]?.[team] || theme?.assets.pieces[pieceName]
+  const modelUrl = theme?.assets.teamPieces?.[pieceName]?.[team] || theme?.assets.pieces?.[pieceName]
   const groupRef = useRef<THREE.Group>(null)
   const isMoving = animatingPiece?.pieceId === piece.id
 
@@ -104,7 +104,7 @@ export const AnimatedPiece: FC<AnimatedPieceProps> = ({
         gameStore.handleSquareClick(piece.square)
       }}
     >
-      {modelUrl ? <GLBModel url={modelUrl} scale={TILE_SIZE} /> : <ChessPiece
+      {modelUrl ? <GLBModel url={modelUrl} scale={TILE_SIZE * (theme?.piece_scale ?? 1)} /> : <ChessPiece
         type={piece.type}
         color={piece.color}
         position={[0, 0, 0]}

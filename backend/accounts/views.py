@@ -8,7 +8,7 @@ from rest_framework.authtoken.models import Token
 from django.contrib.auth import authenticate
 from django.contrib.auth.models import User
 from django.db.models import Q
-from .models import PlayerProfile, FriendRequest
+from .models import PlayerProfile, FriendRequest, Theme, ThemeOwnership
 from .serializers import (
     RegisterSerializer,
     PlayerProfileSerializer,
@@ -43,6 +43,29 @@ def get_or_create_profile(user):
         defaults={'nickname': user.username},
     )
     return profile
+
+
+def can_equip_theme(user, theme_id):
+    return Theme.objects.filter(theme_id=theme_id, is_active=True).filter(
+        Q(is_starter=True) | Q(ownerships__user=user)
+    ).exists()
+
+
+class ThemeCatalogView(APIView):
+    permission_classes = [AllowAny]
+
+    def get(self, request):
+        owned = set()
+        if request.user.is_authenticated:
+            owned = set(ThemeOwnership.objects.filter(user=request.user).values_list('theme_id', flat=True))
+        return Response([
+            {
+                'theme_id': theme.theme_id, 'name': theme.name, 'rarity': theme.rarity,
+                'is_starter': theme.is_starter, 'is_active': theme.is_active, 'price': theme.price,
+                'owned': theme.is_starter or theme.theme_id in owned,
+            }
+            for theme in Theme.objects.filter(is_active=True).order_by('name')
+        ])
 
 
 class RegisterView(APIView):
@@ -151,7 +174,7 @@ class ProfileView(APIView):
             profile.avatar = cleaned_avatar
         if equipped_theme_id is not None:
             theme_id = str(equipped_theme_id).strip()
-            if theme_id not in ('classic-code', 'boxing'):
+            if not can_equip_theme(request.user, theme_id):
                 return Response({'error': 'That theme is not available.'}, status=status.HTTP_400_BAD_REQUEST)
             profile.equipped_theme_id = theme_id
 

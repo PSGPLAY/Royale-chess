@@ -1,0 +1,21 @@
+{
+  "theme_id": "roman",
+  "name": "Roman Empire",
+  "description": "Roman-inspired board and chess pieces.",
+  "rarity": "epic",
+  "is_starter": true,
+  "is_active": true,
+  "piece_scale": 0.45,
+  "assets": {
+    "board": "Board.glb",
+    "teamPieces": {
+      "king": { "blue": "Blue_King.glb", "red": "Red_King.glb" },
+      "queen": { "blue": "Blue_Queen.glb", "red": "Red_Queen.glb" },
+      "rook": { "blue": "Blue_Rook.glb", "red": "Red_Rook.glb" },
+      "bishop": { "blue": "Blue_Bishop.glb", "red": "Red_Bishop.glb" },
+      "knight": { "blue": "Blue_Knight.glb", "red": "Red_Knight.glb" },
+      "pawn": { "blue": "Blue_Pawn.glb", "red": "Red_Pawn.glb" }
+    }
+  },
+  "board_layout": { "scale": 0.5, "vertical_offset": -0.45 }
+}

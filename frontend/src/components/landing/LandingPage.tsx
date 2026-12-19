@@ -38,18 +38,9 @@ export const LandingPage: FC = () => {
   })
 
   const activeTheme = BUILT_IN_THEMES.find((t) => t.theme_id === equippedThemeId)
-  const assetBase = (import.meta.env.VITE_THEME_ASSET_BASE_URL || '/themes').replace(/\/$/, '')
   const candidatePreviewUrls = useMemo(() => {
-    if (!equippedThemeId || equippedThemeId === 'classic-code') return []
-    const urls: string[] = []
-    if (activeTheme?.thumbnail_url) urls.push(encodeURI(activeTheme.thumbnail_url))
-    const folder = `${assetBase}/${equippedThemeId}`
-    for (const filename of ['Active layout.png', 'active-layout.png', 'Active layout.jpg', 'Active layout.webp']) {
-      const encoded = encodeURI(`${folder}/${filename}`)
-      if (!urls.includes(encoded)) urls.push(encoded)
-    }
-    return urls
-  }, [activeTheme, assetBase, equippedThemeId])
+    return activeTheme?.thumbnail_url ? [activeTheme.thumbnail_url] : []
+  }, [activeTheme])
 
   const activeIndex = previewAttempt.themeId === equippedThemeId ? previewAttempt.index : 0
   const loadoutPreviewUrl = candidatePreviewUrls[activeIndex] ?? null

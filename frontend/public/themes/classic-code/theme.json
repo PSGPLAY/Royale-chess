@@ -1,0 +1,10 @@
+{
+  "theme_id": "classic-code",
+  "name": "Classic",
+  "description": "The original procedural board and pieces.",
+  "rarity": "common",
+  "is_starter": true,
+  "is_active": true,
+  "builtin": true,
+  "assets": {}
+}

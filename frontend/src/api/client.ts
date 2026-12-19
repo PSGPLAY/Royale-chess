@@ -1,3 +1,5 @@
+import type { ThemeCatalogItem } from '../components/3d/themes/types'
+
 /**
  * Royal Chess API Client
  * Connects the React frontend to the Django REST & Channels backend.
@@ -282,6 +284,10 @@ class ApiClient {
 
   async getProfile(): Promise<UserProfileData> {
     return this.request<UserProfileData>('/api/auth/profile/')
+  }
+
+  async getThemeCatalog(): Promise<ThemeCatalogItem[]> {
+    return this.request<ThemeCatalogItem[]>('/api/auth/themes/')
   }
 
   async getPublicProfile(username: string): Promise<UserProfileData> {

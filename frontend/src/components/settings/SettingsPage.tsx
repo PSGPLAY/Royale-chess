@@ -12,6 +12,7 @@ import { audioEngine } from '../../audio/audioEngine'
 import { api } from '../../api/client'
 import { getEquippedThemeId, setEquippedThemeId } from '../3d/themes/themeStore'
 import { BUILT_IN_THEMES } from '../3d/themes/registry'
+import type { ThemeCatalogItem } from '../3d/themes/types'
 import { MobileBottomNav } from '../ui/MobileBottomNav'
 
 type SettingsTab = 'profile' | 'theme' | 'audio' | 'gameplay' | 'account' | 'notifications'
@@ -80,6 +81,19 @@ export const SettingsPage: FC = () => {
 
   // Theme states
   const [draftTheme, setDraftTheme] = useState<string | null>(null)
+  const [themeCatalog, setThemeCatalog] = useState<{ userId: number; items: ThemeCatalogItem[]; error?: string } | null>(null)
+  const [catalogAttempt, setCatalogAttempt] = useState(0)
+  useEffect(() => {
+    if (!isAuthenticated || !user?.id) return
+    let cancelled = false
+    api.getThemeCatalog().then((items) => {
+      if (!cancelled) setThemeCatalog({ userId: user.id, items })
+    }).catch(() => {
+      if (!cancelled) setThemeCatalog({ userId: user.id, items: [], error: 'Could not load theme ownership.' })
+    })
+    return () => { cancelled = true }
+  }, [isAuthenticated, user?.id, catalogAttempt])
+  const currentCatalog = themeCatalog?.userId === user?.id ? themeCatalog : null
   const [uiHue, setUiHue] = useState(savedInitial.uiHue || 'gold')
   const [contrastDepth, setContrastDepth] = useState(savedInitial.contrastDepth ?? 92)
 
@@ -273,7 +287,6 @@ export const SettingsPage: FC = () => {
 
     try {
       localStorage.setItem('rc_user_settings', JSON.stringify(settingsPayload))
-      setEquippedThemeId(equippedTheme)
       localStorage.setItem('rc_user_avatar', avatarImage)
 
       audioSettingsStore.setVolume(masterVol / 100)
@@ -288,6 +301,8 @@ export const SettingsPage: FC = () => {
 
         authStore.updateUser(updatedProfile)
       }
+
+      setEquippedThemeId(equippedTheme)
 
       setSavedPrefsSnapshot(currentPrefsSnapshot)
       setDraftAvatar(null)
@@ -713,23 +728,34 @@ export const SettingsPage: FC = () => {
 
                   <span className="rc-avi-section-lbl" style={{ marginTop: 14 }}>3D THEMES</span>
                   <div className="rc-board-themes-grid">
-                    {BUILT_IN_THEMES.map((theme) => (
+                    {BUILT_IN_THEMES.filter((theme) => theme.is_active).map((theme) => {
+                      const catalogItem = currentCatalog?.items.find((item) => item.theme_id === theme.theme_id)
+                      const canEquip = isAuthenticated ? Boolean(catalogItem?.owned) : theme.is_starter
+                      return (
                       <button
                         type="button"
                         key={theme.theme_id}
+                        disabled={!canEquip}
                         className={`rc-board-theme-card ${equippedTheme === theme.theme_id ? 'selected' : ''}`}
                         onClick={() => {
                           audioEngine.playButtonClick()
                           setDraftTheme(theme.theme_id)
-                          setEquippedThemeId(theme.theme_id)
                         }}
                       >
                         <h5 className="rc-btheme-name">{theme.name}</h5>
                         <span className="rc-btheme-desc">{theme.description || 'Use the built-in 3D pieces.'}</span>
+                        <span className="rc-btheme-desc">{catalogItem?.rarity || theme.rarity} · {canEquip ? 'Available' : 'Locked'}</span>
                         {equippedTheme === theme.theme_id && <span className="rc-board-active-tag">Selected</span>}
                       </button>
-                    ))}
+                      )
+                    })}
                   </div>
+                  {isAuthenticated && currentCatalog?.error && (
+                    <p>{currentCatalog.error} <button type="button" onClick={() => {
+                      setThemeCatalog(null)
+                      setCatalogAttempt((attempt) => attempt + 1)
+                    }}>Retry</button></p>
+                  )}
 
                   
                 </div>

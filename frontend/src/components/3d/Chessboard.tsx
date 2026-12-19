@@ -19,9 +19,6 @@ import { BUILT_IN_THEMES } from './themes/registry'
 import { GLBModel } from './themes/GLBModel'
 import { useMultiplayerStore } from '../../state/multiplayerStore'
 
-const HIDDEN_BOARD_NODES = ['Circle', 'Circle.001']
-const FLAT_BOARD_NODES = ['Board_Squares_Dark', 'Board_Squares_Light', 'Ring_Canvas']
-
 export const Chessboard: FC = () => {
   const squares = useMemo(() => generateBoardSquares(), [])
   const { pieces, selectedSquare, validMoves, lastMove, animatingPiece } = useGameStore()
@@ -37,7 +34,8 @@ export const Chessboard: FC = () => {
   // Squares occupied by pieces
   const occupiedSquares = useMemo(() => new Set(pieces.map((p) => p.square)), [pieces])
 
-  const isGlbBoard = Boolean(theme?.theme_id === 'boxing' && theme.assets.board)
+  const isGlbBoard = Boolean(theme?.assets.board)
+  const boardY = TILE_HEIGHT + (theme?.board_layout?.vertical_offset ?? 0) * TILE_SIZE
 
   return (
     <group position={[0, 0, 0]}>
@@ -46,14 +44,14 @@ export const Chessboard: FC = () => {
         <>
           <GLBModel
             url={theme.assets.board}
-            scale={TILE_SIZE}
+            scale={TILE_SIZE * (theme.board_layout?.scale ?? 1)}
             anchorOrigin={false}
-            hideNodes={HIDDEN_BOARD_NODES}
-            flatSurfaceNodes={FLAT_BOARD_NODES}
-            position={[0, TILE_HEIGHT - 1.55 * TILE_SIZE, 0]}
+            hideNodes={theme.board_layout?.hide_nodes}
+            flatSurfaceNodes={theme.board_layout?.flat_surface_nodes}
+            position={[0, boardY, 0]}
           />
           {/* Deep Royal-Navy Arena Foundation replacing the raw black ground discs */}
-          <group position={[0, TILE_HEIGHT - 1.55 * TILE_SIZE - 0.15, 0]}>
+          {theme.board_layout?.arena_base && <group position={[0, boardY - 0.15, 0]}>
             <mesh position={[0, 0, 0]} receiveShadow>
               <cylinderGeometry args={[12.4, 13.1, 0.35, 64]} />
               <meshStandardMaterial color="#102042" roughness={0.62} metalness={0.18} />
@@ -66,7 +64,7 @@ export const Chessboard: FC = () => {
               <torusGeometry args={[12.42, 0.07, 12, 72]} />
               <meshStandardMaterial color="#d49b35" roughness={0.28} metalness={0.82} />
             </mesh>
-          </group>
+          </group>}
         </>
       ) : (
         <BoardEnvironment />
