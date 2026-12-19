@@ -3,9 +3,11 @@
   "name": "Roman Empire",
   "description": "Roman-inspired board and chess pieces.",
   "rarity": "epic",
-  "is_starter": true,
+  "is_starter": false,
   "is_active": true,
   "piece_scale": 0.45,
+  "price": 500,
+  "thumbnail_url": "Active Layout.png",
   "assets": {
     "board": "Board.glb",
     "teamPieces": {

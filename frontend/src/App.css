@@ -7245,6 +7245,9 @@
   padding: 10px;
   cursor: pointer;
   transition: all 0.15s ease;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
 }
 
 .rc-board-theme-card:hover {
@@ -7289,6 +7292,14 @@
   font-weight: 800;
   color: #fff;
   margin: 8px 0 2px 0;
+}
+
+.rc-btheme-preview {
+  width: 100;
+  height: 100px;
+  border-radius: 6px;
+  overflow: hidden;
+  display: grid;
 }
 
 .rc-btheme-desc {

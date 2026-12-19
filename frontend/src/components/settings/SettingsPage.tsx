@@ -726,7 +726,7 @@ export const SettingsPage: FC = () => {
                     Choose your 3D board &amp; piece theme and UI accent.
                   </p>
 
-                  <span className="rc-avi-section-lbl" style={{ marginTop: 14 }}>3D THEMES</span>
+                  <span className="rc-avi-section-lbl" style={{ marginTop: 14 }}>THEMES</span>
                   <div className="rc-board-themes-grid">
                     {BUILT_IN_THEMES.filter((theme) => theme.is_active).map((theme) => {
                       const catalogItem = currentCatalog?.items.find((item) => item.theme_id === theme.theme_id)
@@ -743,6 +743,7 @@ export const SettingsPage: FC = () => {
                         }}
                       >
                         <h5 className="rc-btheme-name">{theme.name}</h5>
+                        <img src={theme.thumbnail_url} alt={theme.name} className="rc-btheme-preview" />
                         <span className="rc-btheme-desc">{theme.description || 'Use the built-in 3D pieces.'}</span>
                         <span className="rc-btheme-desc">{catalogItem?.rarity || theme.rarity} · {canEquip ? 'Available' : 'Locked'}</span>
                         {equippedTheme === theme.theme_id && <span className="rc-board-active-tag">Selected</span>}
