@@ -11475,12 +11475,14 @@
   .rc-settings-screen .rc-settings-tab-pane {
     display: none;
   }
+
   .rc-settings-screen .rc-settings-tab-pane.is-active-tab {
     display: flex;
   }
 }
 
 @media (max-width: 768px) {
+
   /* Hide desktop sidebar & tab bar; stack all Settings sections vertically */
   .rc-settings-screen .rc-settings-sidebar {
     display: none !important;
@@ -11560,7 +11562,7 @@
   }
 
   /* Royal-blue toggle switches */
-  .rc-settings-screen .rc-switch input:checked + .rc-slider-round {
+  .rc-settings-screen .rc-switch input:checked+.rc-slider-round {
     background: #1d4ed8 !important;
   }
 
@@ -11598,7 +11600,431 @@
   box-shadow: 0 1px 4px rgba(15, 23, 42, 0.28);
 }
 
-.rc-settings-screen .rc-switch input:checked + .rc-slider-round {
+.rc-settings-screen .rc-switch input:checked+.rc-slider-round {
   background: #1d4ed8 !important;
   border-color: #1e40af !important;
+}
+
+
+/* ═══════════════════════════════════════════════════════════════════
+   ROYAL CHESS — SIMPLIFIED PROFILE & DUAL-MODE TROPHY ROAD
+   ═══════════════════════════════════════════════════════════════════ */
+.rc-hero-league-pill {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 14px;
+  padding: 10px 14px;
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
+}
+
+.rc-hlp-icon {
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  background: #fef3c7;
+  color: #b45309;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.rc-hlp-col,
+.rc-hlp-next {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.rc-hlp-next {
+  padding-left: 12px;
+  border-left: 1px solid #e2e8f0;
+}
+
+.rc-hlp-kicker {
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 0.5px;
+  color: #64748b;
+}
+
+.rc-hlp-main {
+  font-size: 13px;
+  font-weight: 800;
+  color: #0f172a;
+}
+
+.rc-hlp-next-lbl {
+  font-size: 9px;
+  font-weight: 800;
+  color: #1d4ed8;
+}
+
+.rc-hlp-next-val {
+  font-size: 12px;
+  font-weight: 700;
+  color: #334155;
+}
+
+/* ── Trophy Road Card ────────────────────────────────────────────── */
+.rc-trophy-road-card {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+
+}
+
+.rc-tr-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.rc-tr-title-group {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.rc-tr-icon-badge {
+  width: 32px;
+  height: 32px;
+  border-radius: 10px;
+  background: #eff6ff;
+  color: #1d4ed8;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.rc-tr-heading {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 900;
+  color: #0f172a;
+}
+
+.rc-tr-sub {
+  font-size: 12px;
+  color: #64748b;
+}
+
+.rc-tr-mode-tabs {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 999px;
+  padding: 4px;
+}
+
+.rc-tr-mode-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border: none;
+  background: transparent;
+  color: #475569;
+  font-size: 12px;
+  font-weight: 800;
+  padding: 6px 12px;
+  border-radius: 999px;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.rc-tr-mode-btn.active-royale {
+  background: #fbbf24;
+  color: #0f172a;
+}
+
+.rc-tr-mode-btn.active-normal {
+  background: #1d4ed8;
+  color: #ffffff;
+}
+
+.rc-tr-status-pill {
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 999px;
+  padding: 6px 14px;
+  font-size: 12px;
+  color: #475569;
+}
+
+.rc-tr-status-pill strong {
+  color: #0f172a;
+}
+
+.rc-tr-track-scroll {
+  overflow-x: auto;
+  overflow-y: hidden;
+  padding: 6px 2px 10px;
+  -webkit-overflow-scrolling: touch;
+
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.rc-tr-track {
+  display: grid;
+  grid-template-columns: repeat(10, minmax(108px, 1fr));
+  gap: 8px;
+  min-width: 1080px;
+}
+
+.rc-tr-step {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+}
+
+.rc-tr-node-wrap {
+  position: relative;
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.rc-tr-connector {
+  position: absolute;
+  top: 50%;
+  height: 4px;
+  background: #e2e8f0;
+  transform: translateY(-50%);
+  z-index: 1;
+}
+
+.rc-tr-connector.left {
+  left: -4px;
+  right: 50%;
+}
+
+.rc-tr-connector.right {
+  left: 50%;
+  right: -4px;
+}
+
+.rc-tr-connector.filled {
+  background: linear-gradient(90deg, #f59e0b, #1d4ed8);
+}
+
+.rc-tr-node-circle {
+  position: relative;
+  z-index: 2;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: #ffffff;
+  border: 2px solid #cbd5e1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 18px;
+  box-shadow: 0 3px 8px rgba(15, 23, 42, 0.08);
+}
+
+.rc-tr-step.is-unlocked .rc-tr-node-circle,
+.rc-tr-step.is-current .rc-tr-node-circle {
+  border-color: #f59e0b;
+  background: #fef3c7;
+}
+
+.rc-tr-step.is-upcoming .rc-tr-node-circle {
+  border-color: #1d4ed8;
+  background: #eff6ff;
+}
+
+.rc-tr-step-card {
+  width: 100%;
+  background: #ffffff;
+  border: 1.5px solid #e2e8f0;
+  border-radius: 12px;
+  padding: 10px 8px;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  box-sizing: border-box;
+  min-height: 92px;
+}
+
+.rc-tr-step.is-current .rc-tr-step-card {
+  background: #fef3c7;
+  border-color: #f59e0b;
+}
+
+.rc-tr-step.is-upcoming .rc-tr-step-card {
+  background: #eff6ff;
+  border-color: #1d4ed8;
+}
+
+.rc-tr-tag {
+  font-size: 9px;
+  font-weight: 900;
+  padding: 2px 7px;
+  border-radius: 999px;
+  letter-spacing: 0.4px;
+}
+
+.rc-tr-tag.current {
+  background: #b45309;
+  color: #ffffff;
+}
+
+.rc-tr-tag.upcoming {
+  background: #1d4ed8;
+  color: #ffffff;
+}
+
+.rc-tr-tag.unlocked {
+  background: #16a34a;
+  color: #ffffff;
+}
+
+.rc-tr-tier-name {
+  font-size: 13px;
+  font-weight: 900;
+  color: #0f172a;
+}
+
+.rc-tr-tier-req {
+  font-size: 11px;
+  font-weight: 700;
+  color: #475569;
+}
+
+.rc-tr-tier-reward {
+  font-size: 10px;
+  color: #64748b;
+  line-height: 1.3;
+}
+
+/* ── Simple Bottom Dashboard Grid ────────────────────────────────── */
+.rc-simple-dashboard {
+  grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr) !important;
+  align-items: start;
+}
+
+.rc-mode-card.is-selected-road {
+  box-shadow: 0 0 0 2px rgba(29, 78, 216, 0.25);
+}
+
+.rc-mini-metrics-row.rc-four-metrics {
+  grid-template-columns: repeat(4, 1fr);
+  margin-top: 12px;
+}
+
+@media (max-width: 980px) {
+  .rc-simple-dashboard {
+    grid-template-columns: 1fr !important;
+  }
+
+  .rc-hero-league-pill {
+    width: 100%;
+    justify-content: space-between;
+  }
+}
+
+@media (max-width: 768px) {
+  .rc-mini-metrics-row.rc-four-metrics {
+    grid-template-columns: repeat(2, 1fr) !important;
+  }
+
+  .rc-tr-mode-tabs {
+    width: 100%;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .rc-tr-mode-btn {
+    justify-content: center;
+    font-size: 11px;
+    padding: 7px 6px;
+  }
+}
+
+
+/* ── Capture Availability Pill in Game Header ────────────────────── */
+.rc-capture-hint-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 5px 11px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.rc-capture-hint-pill.can-capture {
+  background: #fee2e2;
+  border: 1px solid #ef4444;
+  color: #dc2626;
+}
+
+.rc-capture-hint-pill.no-capture {
+  background: #f1f5f9;
+  border: 1px solid #cbd5e1;
+  color: #475569;
+}
+
+
+/* ── Desktop Off-Board Player Banners & Compact Mobile Banners ───── */
+@media (min-width: 769px) {
+  .chess-player-banners-container {
+    left: 16px !important;
+    transform: none !important;
+    width: auto !important;
+    top: 64px !important;
+    bottom: 100px !important;
+    align-items: flex-start !important;
+  }
+
+  .chess-player-banners-container.has-royal-shop {
+    bottom: 126px !important;
+  }
+
+  .chess-player-banners-container .player-banner {
+    min-width: 220px !important;
+    max-width: 280px !important;
+  }
+
+  .game-hud-bar {
+    width: fit-content !important;
+    max-width: calc(100% - 32px) !important;
+    margin: 0 auto 12px !important;
+    padding: 8px 14px !important;
+  }
+}
+
+@media (max-width: 768px) {
+  .chess-player-banners-container {
+    left: 50% !important;
+    transform: translateX(-50%) !important;
+    width: fit-content !important;
+    max-width: calc(100% - 24px) !important;
+    top: 124px !important;
+    bottom: 84px !important;
+    align-items: center !important;
+  }
+
+  .chess-player-banners-container.has-royal-shop {
+    bottom: 132px !important;
+  }
+
+  .chess-player-banners-container .player-banner {
+    width: auto !important;
+    min-width: 210px !important;
+    max-width: 300px !important;
+    padding: 5px 10px !important;
+  }
 }

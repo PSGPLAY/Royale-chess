@@ -7,6 +7,7 @@ import {
   CheckCircle2, Search,
   Compass, Coins, User, UserCheck, UserX,
   X, Check, ExternalLink, Share2, BarChart3,
+  Award, Sparkles, Route,
 } from 'lucide-react'
 import { useAuthStore, authStore } from '../../state/authStore'
 import { navigationStore, useNavigationStore } from '../../state/appNavigationStore'
@@ -33,6 +34,27 @@ interface EngagementItem {
   result: 'W' | 'L' | 'D'
   match: MatchData
 }
+
+interface TrophyTier {
+  id: string
+  name: string
+  minTrophies: number
+  reward: string
+  icon: string
+}
+
+const TROPHY_ROAD_TIERS: TrophyTier[] = [
+  { id: 'bronze', name: 'Bronze', minTrophies: 0, reward: '100 coins', icon: '🥉' },
+  { id: 'silver', name: 'Silver', minTrophies: 200, reward: '200 coins', icon: '🥈' },
+  { id: 'gold', name: 'Gold', minTrophies: 400, reward: '300 coins + Bronze board', icon: '🥇' },
+  { id: 'platinum', name: 'Platinum', minTrophies: 600, reward: '400 coins + Silver pieces', icon: '💠' },
+  { id: 'emerald', name: 'Emerald', minTrophies: 850, reward: '500 coins + Emerald board', icon: '❇️' },
+  { id: 'diamond', name: 'Diamond', minTrophies: 1100, reward: '700 coins + Diamond frame', icon: '💎' },
+  { id: 'master', name: 'Master', minTrophies: 1400, reward: '1,000 coins + Master pieces', icon: '⚡' },
+  { id: 'grandmaster', name: 'Grandmaster', minTrophies: 1700, reward: '1,500 coins + GM frame', icon: '⭐' },
+  { id: 'champion', name: 'Champion', minTrophies: 2000, reward: '2,000 coins + Champion board', icon: '🏆' },
+  { id: 'legend', name: 'Legend', minTrophies: 2500, reward: '3,000 coins + Legendary skin', icon: '👑' },
+]
 
 function isRenderableAvatar(avatar?: string | null): avatar is string {
   return Boolean(
@@ -95,6 +117,7 @@ export const ProfilePage: FC = () => {
   const [matchHistory, setMatchHistory] = useState<MatchData[]>([])
   const [leaderboard, setLeaderboard] = useState<UserProfileData[]>([])
   const [activeHistoryFilter, setActiveHistoryFilter] = useState<'all' | 'royale' | 'classic'>('all')
+  const [roadMode, setRoadMode] = useState<'royale' | 'normal'>('royale')
   const [failedAvatarUrl, setFailedAvatarUrl] = useState<string | null>(null)
 
   const showRankingsModal = profileTab === 'leaderboard'
@@ -287,18 +310,20 @@ export const ProfilePage: FC = () => {
   const royaleElo = activeProfile?.royale_rating ?? 0
   const totalBattles = activeProfile?.total_matches ?? 0
   const wins = activeProfile?.wins ?? 0
-  const draws = activeProfile?.draws ?? 0
-  const losses = activeProfile?.losses ?? 0
   const winRate = activeProfile?.win_rate ?? 0
   const joinedDate = activeProfile?.created_at
     ? new Date(activeProfile.created_at).toLocaleDateString('en-US', { month: 'short', year: 'numeric' })
     : '—'
   const rankGlobal = activeProfile?.global_rank ? `#${activeProfile.global_rank}` : '—'
 
-  // Win, Draw, Loss percentages
-  const wPct = totalBattles > 0 ? Math.round((wins / totalBattles) * 100) : 0
-  const dPct = totalBattles > 0 ? Math.round((draws / totalBattles) * 100) : 0
-  const lPct = totalBattles > 0 ? Math.max(0, 100 - wPct - dPct) : 0
+  // Active Trophy Road progress for selected mode (Royale vs Normal, CS2-style per-mode rank)
+  const activeRoadTrophies = roadMode === 'royale' ? royaleElo : normalElo
+  const currentTierIndex = TROPHY_ROAD_TIERS.reduce(
+    (acc, tier, idx) => (activeRoadTrophies >= tier.minTrophies ? idx : acc),
+    0
+  )
+  const currentTier = TROPHY_ROAD_TIERS[currentTierIndex]
+  const upcomingTier = TROPHY_ROAD_TIERS[currentTierIndex + 1] ?? null
 
   const handleLogout = async () => {
     audioEngine.playButtonClick()
@@ -516,24 +541,6 @@ export const ProfilePage: FC = () => {
           <>
             {/* ════════════ 2. HERO PROFILE HEADER ════════════════════════════ */}
             <section className="rc-hero-card">
-              {/* Status badges top-right */}
-              <div className="rc-hero-status-row">
-                {!isViewingOther && (
-                  <span className="rc-status-pill rc-status-online">
-                    <span className="rc-online-dot" /> Online now
-                  </span>
-                )}
-                {isViewingOther || isAuthenticated ? (
-                  <span className="rc-status-pill rc-status-verified">
-                    <CheckCircle2 size={13} /> Registered Player
-                  </span>
-                ) : (
-                  <span className="rc-status-pill rc-status-guest">
-                    <User size={13} /> Guest Session
-                  </span>
-                )}
-              </div>
-
               <div className="rc-hero-main-content">
                 {/* Avatar Column */}
                 <div className="rc-hero-avatar-box">
@@ -548,9 +555,7 @@ export const ProfilePage: FC = () => {
                     ) : (
                       <div className="rc-hero-avatar-fallback">👑</div>
                     )}
-                    {/* Matches badge */}
                     <div className="rc-hero-lvl-badge">{totalBattles} GAMES</div>
-                    {/* Green online dot for current user */}
                     {!isViewingOther && <div className="rc-hero-avi-online" />}
                   </div>
                 </div>
@@ -570,7 +575,7 @@ export const ProfilePage: FC = () => {
 
                   <p className="rc-hero-motto">
                     {!isViewingOther && !isAuthenticated
-                      ? 'Playing as a guest. Sign in to save ELO ratings, coins, and match history.'
+                      ? 'Playing as a guest. Sign in to save trophies, coins, and match history.'
                       : activeProfile?.username
                         ? `@${activeProfile.username} • Royale & Classic 8×8 Chess`
                         : 'Royal Chess player • Royale and classic 8×8 chess.'}
@@ -586,12 +591,30 @@ export const ProfilePage: FC = () => {
                     <span className="rc-hero-meta-item rc-meta-gold">
                       <Trophy size={13} /> Rank {rankGlobal} Global
                     </span>
-                    {!isViewingOther && isAuthenticated && user && (
-                      <span className="rc-hero-meta-item rc-meta-gold">
-                        <Coins size={13} /> {user.persistent_coins.toLocaleString()} Coins
-                      </span>
-                    )}
                   </div>
+                </div>
+
+                {/* Current League Summary Pill */}
+                <div className="rc-hero-league-pill">
+                  <div className="rc-hlp-icon">
+                    <Award size={18} />
+                  </div>
+                  <div className="rc-hlp-col">
+                    <span className="rc-hlp-kicker">
+                      {roadMode === 'royale' ? 'ROYALE LEAGUE' : 'NORMAL LEAGUE'}
+                    </span>
+                    <strong className="rc-hlp-main">
+                      {currentTier.name} • {activeRoadTrophies.toLocaleString()} Trophies
+                    </strong>
+                  </div>
+                  {upcomingTier && (
+                    <div className="rc-hlp-next">
+                      <span className="rc-hlp-next-lbl">NEXT LEAGUE</span>
+                      <span className="rc-hlp-next-val">
+                        {upcomingTier.name} ({upcomingTier.minTrophies})
+                      </span>
+                    </div>
+                  )}
                 </div>
 
                 {/* Action Buttons Column */}
@@ -600,13 +623,12 @@ export const ProfilePage: FC = () => {
                     <button
                       className="rc-btn-duel"
                       onClick={() => navigationStore.returnToLanding()}
-                      title={isViewingOther ? `Play a match` : `Start a match`}
+                      title="Play a match"
                     >
                       <Swords size={16} />
-                      <span>{isViewingOther ? 'Challenge to Match' : 'Play Match'}</span>
+                      <span>{isViewingOther ? 'Challenge' : 'Play Match'}</span>
                     </button>
 
-                    {/* Friend button: changes dynamically when looking at other users */}
                     {isViewingOther && viewingUsername && (
                       <>
                         {friendshipStatus === 'none' && (
@@ -622,7 +644,7 @@ export const ProfilePage: FC = () => {
                         {friendshipStatus === 'pending_sent' && (
                           <button className="rc-btn-secondary rc-btn-pending" disabled>
                             <Clock size={15} />
-                            <span>Request Sent</span>
+                            <span>Sent</span>
                           </button>
                         )}
                         {friendshipStatus === 'pending_received' && friendshipRequestId && (
@@ -632,7 +654,7 @@ export const ProfilePage: FC = () => {
                             title="Accept friend request"
                           >
                             <UserCheck size={15} />
-                            <span>Accept Request</span>
+                            <span>Accept</span>
                           </button>
                         )}
                         {friendshipStatus === 'friends' && (
@@ -642,21 +664,6 @@ export const ProfilePage: FC = () => {
                           </button>
                         )}
                       </>
-                    )}
-
-                    {!isViewingOther && isAuthenticated && (
-                      <button
-                        className="rc-btn-secondary"
-                        onClick={() => {
-                          setAlliesTab('search')
-                          window.setTimeout(() => {
-                            document.getElementById('player-search-box')?.focus()
-                          }, 50)
-                        }}
-                      >
-                        <UserPlus size={15} />
-                        <span>Find Friends</span>
-                      </button>
                     )}
 
                     {!isViewingOther && !isAuthenticated && (
@@ -684,99 +691,121 @@ export const ProfilePage: FC = () => {
               </div>
             </section>
 
-            {/* ════════════ 3. MODE STAT CARDS ═══════════════════════════════ */}
-            <section className="rc-modes-grid">
-              {/* Card 1: Royale */}
-              <div className="rc-mode-card rc-card-royale">
-                <div className="rc-mode-card-header">
-                  <div className="rc-mode-icon-title">
-                    <Crown size={16} className="rc-mode-icon-gold" />
-                    <div>
-                      <span className="rc-mode-category">FEATURED MODE</span>
-                      <span className="rc-mode-name">Royale Strategy</span>
-                    </div>
+            {/* ════════════ 3. DUAL-MODE TROPHY ROAD ═════════════════════════ */}
+            <section className="rc-dash-card rc-trophy-road-card">
+              <div className="rc-tr-header">
+                <div className="rc-tr-title-group">
+                  <div className="rc-tr-icon-badge">
+                    <Route size={16} />
                   </div>
-                  <span className="rc-mode-tag rc-tag-gold">
-                    {activeProfile?.royale_global_rank ? `Rank #${activeProfile.royale_global_rank}` : 'RANKED'}
+                  <div>
+                    <h2 className="rc-tr-heading">Trophy Road</h2>
+                    <span className="rc-tr-sub">
+                      Separate ranks for Royale Mode and Normal Chess
+                    </span>
+                  </div>
+                </div>
+
+                {/* Mode Switcher (CS2-style per-mode rank) */}
+                <div className="rc-tr-mode-tabs" role="tablist" aria-label="Trophy Road Mode">
+                  <button
+                    type="button"
+                    role="tab"
+                    aria-selected={roadMode === 'royale'}
+                    className={`rc-tr-mode-btn ${roadMode === 'royale' ? 'active-royale' : ''}`}
+                    onClick={() => {
+                      audioEngine.playButtonClick()
+                      setRoadMode('royale')
+                    }}
+                  >
+                    <Crown size={14} />
+                    <span>Royale Road ({royaleElo})</span>
+                  </button>
+                  <button
+                    type="button"
+                    role="tab"
+                    aria-selected={roadMode === 'normal'}
+                    className={`rc-tr-mode-btn ${roadMode === 'normal' ? 'active-normal' : ''}`}
+                    onClick={() => {
+                      audioEngine.playButtonClick()
+                      setRoadMode('normal')
+                    }}
+                  >
+                    <Shield size={14} />
+                    <span>Normal Road ({normalElo})</span>
+                  </button>
+                </div>
+
+                <div className="rc-tr-status-pill">
+                  <span>
+                    Current: <strong>{currentTier.name}</strong>
+                    {upcomingTier ? ` • Upcoming: ${upcomingTier.name} (${upcomingTier.minTrophies})` : ' • Max Rank!'}
                   </span>
-                </div>
-
-                <div className="rc-mode-stats-row">
-                  <div className="rc-mode-main-number">
-                    <span className="rc-rating-val">{royaleElo > 0 ? royaleElo.toLocaleString() : '—'}</span>
-                    <span className="rc-rating-trend rc-trend-neutral">ELO</span>
-                  </div>
-                  <div className="rc-mode-peak-info">
-                    <span className="rc-peak-lbl">MATCHES</span>
-                    <span className="rc-peak-val">{totalBattles}</span>
-                  </div>
-                </div>
-
-                <div className="rc-mode-tier-bar" aria-hidden="true">
-                  <div
-                    className="rc-mode-tier-fill rc-tier-gold"
-                    style={{ width: `${Math.min(100, Math.max(4, Math.round((royaleElo / 2000) * 100)))}%` }}
-                  />
-                </div>
-
-                <div className="rc-mode-card-footer">
-                  <span className="rc-footer-winrate">Winrate: <strong>{winRate}%</strong></span>
-                  <span className="rc-footer-wdl">{wins}W • {losses}L • {draws}D</span>
                 </div>
               </div>
 
-              {/* Card 2: Standard FIDE Normal Chess */}
-              <div className="rc-mode-card rc-card-normal">
-                <div className="rc-mode-card-header">
-                  <div className="rc-mode-icon-title">
-                    <Shield size={16} className="rc-mode-icon-blue" />
-                    <div>
-                      <span className="rc-mode-category">STANDARD FIDE</span>
-                      <span className="rc-mode-name">Normal 8×8 Chess</span>
-                    </div>
-                  </div>
-                  <span className="rc-mode-tag rc-tag-blue">
-                    {activeProfile?.normal_global_rank ? `Rank #${activeProfile.normal_global_rank}` : 'CLASSIC'}
-                  </span>
-                </div>
+              {/* Horizontal Scrollable Trophy Road Track */}
+              <div className="rc-tr-track-scroll">
+                <div className="rc-tr-track">
+                  {TROPHY_ROAD_TIERS.map((tier, idx) => {
+                    const isUnlocked = idx < currentTierIndex
+                    const isCurrent = idx === currentTierIndex
+                    const isUpcoming = idx === currentTierIndex + 1
 
-                <div className="rc-mode-stats-row">
-                  <div className="rc-mode-main-number">
-                    <span className="rc-rating-val">{normalElo > 0 ? normalElo.toLocaleString() : '—'}</span>
-                    <span className="rc-rating-trend rc-trend-neutral">ELO</span>
-                  </div>
-                  <div className="rc-mode-peak-info">
-                    <span className="rc-peak-lbl">WIN RATE</span>
-                    <span className="rc-peak-val">{winRate}%</span>
-                  </div>
-                </div>
+                    return (
+                      <div
+                        key={tier.id}
+                        className={`rc-tr-step ${isCurrent ? 'is-current' : ''} ${
+                          isUpcoming ? 'is-upcoming' : ''
+                        } ${isUnlocked ? 'is-unlocked' : ''}`}
+                      >
+                        <div className="rc-tr-node-wrap">
+                          {idx > 0 && (
+                            <span
+                              className={`rc-tr-connector left ${
+                                idx <= currentTierIndex ? 'filled' : ''
+                              }`}
+                            />
+                          )}
+                          <div className="rc-tr-node-circle">
+                            <span>{tier.icon}</span>
+                          </div>
+                          {idx < TROPHY_ROAD_TIERS.length - 1 && (
+                            <span
+                              className={`rc-tr-connector right ${
+                                idx < currentTierIndex ? 'filled' : ''
+                              }`}
+                            />
+                          )}
+                        </div>
 
-                <div className="rc-mode-tier-bar" aria-hidden="true">
-                  <div
-                    className="rc-mode-tier-fill rc-tier-blue"
-                    style={{ width: `${Math.min(100, Math.max(4, Math.round((normalElo / 2000) * 100)))}%` }}
-                  />
-                </div>
-
-                <div className="rc-mode-card-footer">
-                  <span className="rc-footer-winrate">Winrate: <strong>{winRate}%</strong></span>
-                  <span className="rc-footer-wdl">{wins}W • {losses}L • {draws}D</span>
+                        <div className="rc-tr-step-card">
+                          {isCurrent && <span className="rc-tr-tag current">CURRENT</span>}
+                          {isUpcoming && <span className="rc-tr-tag upcoming">UPCOMING</span>}
+                          {isUnlocked && <span className="rc-tr-tag unlocked">UNLOCKED</span>}
+                          <strong className="rc-tr-tier-name">{tier.name}</strong>
+                          <span className="rc-tr-tier-req">
+                            {tier.minTrophies === 0 ? 'Start' : `${tier.minTrophies.toLocaleString()} 🏆`}
+                          </span>
+                          <span className="rc-tr-tier-reward">{tier.reward}</span>
+                        </div>
+                      </div>
+                    )
+                  })}
                 </div>
               </div>
             </section>
 
-            {/* ════════════ 4. TWO-COLUMN DASHBOARD SECTION ═══════════════════ */}
-            <section className="rc-dashboard-grid">
+            {/* ════════════ 4. TWO-COLUMN SIMPLE DASHBOARD ════════════════════ */}
+            <section className="rc-dashboard-grid rc-simple-dashboard">
 
-              {/* ────── LEFT COLUMN (ANALYTICS & ENGAGEMENTS) ────── */}
+              {/* ────── LEFT COLUMN (MODE STATS & PERFORMANCE) ────── */}
               <div className="rc-dash-col-left">
-
-                {/* Rating & Performance */}
                 <div className="rc-dash-card rc-analytics-card">
                   <div className="rc-dash-card-header">
                     <div className="rc-dash-card-title">
                       <BarChart3 size={17} className="rc-title-gold-icon" />
-                      <span>Rating &amp; Performance</span>
+                      <span>Mode Stats &amp; Performance</span>
                     </div>
                     <button
                       className="rc-pill-filter-btn active"
@@ -789,95 +818,102 @@ export const ProfilePage: FC = () => {
                     </button>
                   </div>
 
-                  {/* Mode Rating Comparison */}
-                  <div className="rc-rating-compare-box">
-                    <div className="rc-rating-compare-row">
-                      <div className="rc-rating-compare-label">
-                        <span className="rc-legend-dot" style={{ background: '#f59e0b' }} />
-                        <span>Royale Strategy</span>
+                  {/* Two Simple Mode Cards */}
+                  <div className="rc-modes-grid">
+                    <div
+                      className={`rc-mode-card rc-card-royale ${roadMode === 'royale' ? 'is-selected-road' : ''}`}
+                      onClick={() => setRoadMode('royale')}
+                      style={{ cursor: 'pointer' }}
+                    >
+                      <div className="rc-mode-card-header">
+                        <div className="rc-mode-icon-title">
+                          <Crown size={16} className="rc-mode-icon-gold" />
+                          <div>
+                            <span className="rc-mode-category">FEATURED MODE</span>
+                            <span className="rc-mode-name">Royale Strategy</span>
+                          </div>
+                        </div>
+                        <span className="rc-mode-tag rc-tag-gold">
+                          {activeProfile?.royale_global_rank ? `Rank #${activeProfile.royale_global_rank}` : 'RANKED'}
+                        </span>
                       </div>
-                      <div className="rc-rating-compare-track">
+
+                      <div className="rc-mode-stats-row">
+                        <div className="rc-mode-main-number">
+                          <span className="rc-rating-val">{royaleElo > 0 ? royaleElo.toLocaleString() : '0'}</span>
+                          <span className="rc-rating-trend rc-trend-neutral">TROPHIES</span>
+                        </div>
+                        <div className="rc-mode-peak-info">
+                          <span className="rc-peak-lbl">WIN RATE</span>
+                          <span className="rc-peak-val">{winRate}%</span>
+                        </div>
+                      </div>
+
+                      <div className="rc-mode-tier-bar" aria-hidden="true">
                         <div
-                          className="rc-rating-compare-fill rc-fill-royale"
-                          style={{ width: `${Math.min(100, Math.max(4, Math.round((royaleElo / 2000) * 100)))}%` }}
+                          className="rc-mode-tier-fill rc-tier-gold"
+                          style={{ width: `${Math.min(100, Math.max(6, Math.round((royaleElo / 2500) * 100)))}%` }}
                         />
                       </div>
-                      <span className="rc-rating-compare-val">
-                        {royaleElo > 0 ? `${royaleElo.toLocaleString()} ELO` : 'Unranked'}
-                      </span>
                     </div>
 
-                    <div className="rc-rating-compare-row">
-                      <div className="rc-rating-compare-label">
-                        <span className="rc-legend-dot" style={{ background: '#38bdf8' }} />
-                        <span>Normal 8×8 Chess</span>
+                    <div
+                      className={`rc-mode-card rc-card-normal ${roadMode === 'normal' ? 'is-selected-road' : ''}`}
+                      onClick={() => setRoadMode('normal')}
+                      style={{ cursor: 'pointer' }}
+                    >
+                      <div className="rc-mode-card-header">
+                        <div className="rc-mode-icon-title">
+                          <Shield size={16} className="rc-mode-icon-blue" />
+                          <div>
+                            <span className="rc-mode-category">STANDARD FIDE</span>
+                            <span className="rc-mode-name">Normal 8×8 Chess</span>
+                          </div>
+                        </div>
+                        <span className="rc-mode-tag rc-tag-blue">
+                          {activeProfile?.normal_global_rank ? `Rank #${activeProfile.normal_global_rank}` : 'CLASSIC'}
+                        </span>
                       </div>
-                      <div className="rc-rating-compare-track">
+
+                      <div className="rc-mode-stats-row">
+                        <div className="rc-mode-main-number">
+                          <span className="rc-rating-val">{normalElo > 0 ? normalElo.toLocaleString() : 'Unranked'}</span>
+                          {normalElo > 0 && <span className="rc-rating-trend rc-trend-neutral">TROPHIES</span>}
+                        </div>
+                        <div className="rc-mode-peak-info">
+                          <span className="rc-peak-lbl">WIN RATE</span>
+                          <span className="rc-peak-val">{winRate}%</span>
+                        </div>
+                      </div>
+
+                      <div className="rc-mode-tier-bar" aria-hidden="true">
                         <div
-                          className="rc-rating-compare-fill rc-fill-classic"
-                          style={{ width: `${Math.min(100, Math.max(4, Math.round((normalElo / 2000) * 100)))}%` }}
+                          className="rc-mode-tier-fill rc-tier-blue"
+                          style={{ width: `${Math.min(100, Math.max(6, Math.round((normalElo / 2500) * 100)))}%` }}
                         />
                       </div>
-                      <span className="rc-rating-compare-val">
-                        {normalElo > 0 ? `${normalElo.toLocaleString()} ELO` : 'Unranked'}
-                      </span>
                     </div>
                   </div>
 
-                {/* Overall match record */}
-                  <div className="rc-record-summary-box">
-                    <div className="rc-record-header">
-                    <span className="rc-record-title">Match Record ({totalBattles} matches)</span>
-                      <span className="rc-record-winrate-tag">{winRate}% Victory Rate</span>
-                    </div>
-
-                    {/* Segmented bar */}
-                    <div className="rc-tri-bar">
-                      <div className="rc-tri-seg rc-seg-wins" style={{ width: `${wPct}%` }} />
-                      <div className="rc-tri-seg rc-seg-draws" style={{ width: `${dPct}%` }} />
-                      <div className="rc-tri-seg rc-seg-losses" style={{ width: `${lPct}%` }} />
-                    </div>
-
-                    <div className="rc-record-breakdown-row">
-                      <div className="rc-record-breakdown-left">
-                        <span className="rc-bd-item rc-bd-w">
-                          <span className="rc-bd-dot rc-bd-dot-w" /> {wins} Wins ({wPct}%)
-                        </span>
-                        <span className="rc-bd-item rc-bd-d">
-                          <span className="rc-bd-dot rc-bd-dot-d" /> {draws} Draws ({dPct}%)
-                        </span>
-                        <span className="rc-bd-item rc-bd-l">
-                          <span className="rc-bd-dot rc-bd-dot-l" /> {losses} Losses ({lPct}%)
-                        </span>
-                      </div>
-                      <span className="rc-streak-text">Win Rate: {winRate}%</span>
-                    </div>
-                  </div>
-
-                {/* Player statistics */}
-                  <div className="rc-mini-metrics-row">
+                  {/* 4 Simple Summary Metrics */}
+                  <div className="rc-mini-metrics-row rc-four-metrics">
                     <div className="rc-metric-cell">
-                      <Crown size={17} className="rc-cell-gold-icon" />
+                      <Sparkles size={16} className="rc-cell-gold-icon" />
                       <span className="rc-metric-val">{royaleElo}</span>
-                      <span className="rc-metric-lbl">ROYALE ELO</span>
+                      <span className="rc-metric-lbl">ROYALE</span>
                     </div>
                     <div className="rc-metric-cell">
-                      <Flame size={17} className="rc-cell-gold-icon" />
+                      <Flame size={16} className="rc-cell-gold-icon" />
                       <span className="rc-metric-val">{wins}</span>
                       <span className="rc-metric-lbl">GAMES WON</span>
                     </div>
                     <div className="rc-metric-cell">
-                      <Shield size={17} className="rc-cell-gold-icon" />
-                      <span className="rc-metric-val">{normalElo}</span>
-                      <span className="rc-metric-lbl">CLASSIC ELO</span>
-                    </div>
-                    <div className="rc-metric-cell">
-                      <Clock size={17} className="rc-cell-gold-icon" />
+                      <Clock size={16} className="rc-cell-gold-icon" />
                       <span className="rc-metric-val">{totalBattles}</span>
                       <span className="rc-metric-lbl">MATCHES</span>
                     </div>
                     <div className="rc-metric-cell">
-                      <Trophy size={17} className="rc-cell-gold-icon" />
+                      <Trophy size={16} className="rc-cell-gold-icon" />
                       <span className="rc-metric-val">{rankGlobal}</span>
                       <span className="rc-metric-lbl">GLOBAL RANK</span>
                     </div>
@@ -885,8 +921,86 @@ export const ProfilePage: FC = () => {
                 </div>
               </div>
 
-              {/* ────── RIGHT COLUMN (PLAYER SEARCH & FRIENDS) ────── */}
+              {/* ────── RIGHT COLUMN (RECENT MATCHES & FRIENDS) ────── */}
               <div className="rc-dash-col-right">
+                {/* Recent Matches Card */}
+                <div id="recent-matches-section" className="rc-dash-card rc-engagements-card">
+                  <div className="rc-dash-card-header">
+                    <div className="rc-dash-card-title">
+                      <Swords size={17} className="rc-title-gold-icon" />
+                      <span>Recent Matches</span>
+                    </div>
+                    <div className="rc-pill-filter-group">
+                      <button
+                        className={`rc-pill-filter-btn ${activeHistoryFilter === 'all' ? 'active' : ''}`}
+                        onClick={() => setActiveHistoryFilter('all')}
+                      >
+                        All
+                      </button>
+                      <button
+                        className={`rc-pill-filter-btn ${activeHistoryFilter === 'royale' ? 'active' : ''}`}
+                        onClick={() => setActiveHistoryFilter('royale')}
+                      >
+                        Royale
+                      </button>
+                      <button
+                        className={`rc-pill-filter-btn ${activeHistoryFilter === 'classic' ? 'active' : ''}`}
+                        onClick={() => setActiveHistoryFilter('classic')}
+                      >
+                        Normal
+                      </button>
+                    </div>
+                  </div>
+
+                  <div className="rc-engagements-list">
+                    {displayEngagements.length === 0 ? (
+                      <div className="rc-empty-requests-msg" style={{ padding: '18px 12px' }}>
+                        <span>
+                          {isViewingOther
+                            ? 'Match history is private to each player.'
+                            : 'No completed matches yet. Play an online game to record your matches.'}
+                        </span>
+                      </div>
+                    ) : (
+                      displayEngagements.slice(0, 4).map((item) => (
+                        <div key={item.id} className={`rc-engagement-row rc-eng-${item.result.toLowerCase()}`}>
+                          <div className="rc-eng-badge-cell">
+                            <span className={`rc-eng-res-badge rc-res-${item.result.toLowerCase()}`}>
+                              {item.result === 'D' ? '½' : item.result}
+                            </span>
+                          </div>
+
+                          <div className="rc-eng-opp-info">
+                            <div className="rc-eng-opp-name-row">
+                              <span className="rc-eng-opp-name">{displayName} vs {item.opponentName}</span>
+                            </div>
+                            <div className="rc-eng-mode-sub">
+                              <span>{item.modeTitle}</span>
+                              <span>•</span>
+                              <span>{item.result === 'W' ? 'Win' : item.result === 'D' ? 'Draw' : 'Loss'}</span>
+                              <span>•</span>
+                              <span>{item.moves} moves</span>
+                            </div>
+                          </div>
+
+                          <div className="rc-eng-actions-cell">
+                            <button
+                              className="rc-home-watch-btn"
+                              title="Watch Match Replay"
+                              onClick={() => {
+                                audioEngine.playButtonClick()
+                                navigationStore.openReplayPage(item.match)
+                              }}
+                            >
+                              <Eye size={13} />
+                              <span>Watch</span>
+                            </button>
+                          </div>
+                        </div>
+                      ))
+                    )}
+                  </div>
+                </div>
 
                 {/* Player search and friend requests */}
                 <div className="rc-dash-card rc-allies-manager-card">
@@ -1162,105 +1276,6 @@ export const ProfilePage: FC = () => {
 
                 
 
-              </div>
-            </section>
-
-            {/* ════════════ 5. RECENT MATCHES FULL-WIDTH CARD ═════════════ */}
-            <section id="recent-matches-section" className="rc-dash-card rc-engagements-card">
-              <div className="rc-dash-card-header">
-                <div className="rc-dash-card-title">
-                  <Swords size={17} className="rc-title-gold-icon" />
-                  <span>Recent Matches</span>
-                </div>
-                <div className="rc-pill-filter-group">
-                  <button
-                    className={`rc-pill-filter-btn ${activeHistoryFilter === 'all' ? 'active' : ''}`}
-                    onClick={() => setActiveHistoryFilter('all')}
-                  >
-                    All Modes
-                  </button>
-                  <button
-                    className={`rc-pill-filter-btn ${activeHistoryFilter === 'royale' ? 'active' : ''}`}
-                    onClick={() => setActiveHistoryFilter('royale')}
-                  >
-                    Royale Only
-                  </button>
-                  <button
-                    className={`rc-pill-filter-btn ${activeHistoryFilter === 'classic' ? 'active' : ''}`}
-                    onClick={() => setActiveHistoryFilter('classic')}
-                  >
-                    Classic 8×8
-                  </button>
-                </div>
-              </div>
-
-              <div className="rc-engagements-list">
-                {displayEngagements.length === 0 ? (
-                  <div className="rc-empty-requests-msg" style={{ padding: '24px 12px' }}>
-                    <span>
-                      {isViewingOther
-                        ? 'Match history is private to each player.'
-                        : 'No completed matches yet. Play an online game to record your match history.'}
-                    </span>
-                  </div>
-                ) : (
-                  displayEngagements.map((item) => (
-                    <div key={item.id} className={`rc-engagement-row rc-eng-${item.result.toLowerCase()}`}>
-                      <div className="rc-eng-badge-cell">
-                        <span className={`rc-eng-res-badge rc-res-${item.result.toLowerCase()}`}>
-                          {item.result === 'D' ? '½' : item.result}
-                        </span>
-                      </div>
-
-                      <div className="rc-eng-opp-info">
-                        <div className="rc-eng-opp-name-row">
-                          <span className="rc-eng-opp-avi">{item.opponentAvatar}</span>
-                          <span className="rc-eng-opp-name">{item.opponentName}</span>
-                        </div>
-                        <div className="rc-eng-mode-sub">
-                          <span>{item.modeTitle}</span>
-                          <span>•</span>
-                          <span>{item.endReason}</span>
-                          <span>•</span>
-                          <span className="rc-fleet-side-txt">{item.sideLabel}</span>
-                        </div>
-                      </div>
-
-                      <div className="rc-eng-moves-cell">
-                        <span className="rc-eng-cell-sub">MOVES</span>
-                        <span className="rc-eng-moves-val">{item.moves} moves</span>
-                      </div>
-
-                      <div className="rc-eng-actions-cell">
-                        <button
-                          className="rc-home-watch-btn"
-                          title="Watch Match Replay"
-                          aria-label="Watch Match Replay"
-                          onClick={() => {
-                            audioEngine.playButtonClick()
-                            navigationStore.openReplayPage(item.match)
-                          }}
-                        >
-                          <Eye size={13} />
-                          <span>Watch</span>
-                        </button>
-                        
-                      </div>
-                    </div>
-                  ))
-                )}
-              </div>
-
-              <div className="rc-engagements-footer">
-                <button
-                  className="rc-view-logbook-btn"
-                  onClick={() => {
-                    fetchRankings()
-                    navigationStore.openProfilePage('leaderboard')
-                  }}
-                >
-                  View Global Rankings &gt;
-                </button>
               </div>
             </section>
           </>

@@ -8,6 +8,14 @@ import { Lighting } from './Lighting'
 import { useMultiplayerStore } from '../../state/multiplayerStore'
 import { useBoardStore } from '../../state/boardStore'
 
+function ResponsiveFog() {
+  const { size } = useThree()
+  const aspect = size.width / Math.max(size.height, 1)
+  const zoomMultiplier = aspect < 1 ? Math.max(1, 1.14 / aspect) : 1
+
+  return <fog attach="fog" args={['#0b162c', 32 * zoomMultiplier, 68 * zoomMultiplier]} />
+}
+
 /**
  * Applies the selected camera mode:
  * - 'locked' (default): Elevated tactical 3D angle framing all 64 squares & ring
@@ -23,6 +31,7 @@ function CameraController() {
   useEffect(() => {
     const aspect = size.width / Math.max(size.height, 1)
     const zoomMultiplier = aspect < 1 ? Math.max(1, 1.14 / aspect) : 1
+    camera.far = 120 * zoomMultiplier
 
     if (cameraMode === 'topDown') {
       const targetY = 25.5 * zoomMultiplier
@@ -83,8 +92,8 @@ export const BoardScene: FC = () => {
           toneMappingExposure: 1.12,
         }}
       >
-        {/* Subtle atmospheric depth fog matching deep royal-navy arena */}
-        <fog attach="fog" args={['#0b162c', 32, 68]} />
+        {/* Subtle atmospheric depth fog matching deep royal-navy arena, scaled with camera zoom */}
+        <ResponsiveFog />
 
         {/* Lightweight procedural studio environment map for metallic reflections */}
         <Environment resolution={256} frames={1}>
