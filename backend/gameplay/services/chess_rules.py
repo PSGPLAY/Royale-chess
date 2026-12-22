@@ -12,18 +12,18 @@ from django.utils import timezone
 
 PIECE_PRICES: Dict[str, int] = {
     'p': 1, # Pawn: 1 coin
-    'n': 2, # Knight: 2 coins
-    'b': 2, # Bishop: 2 coins
-    'r': 3, # Rook: 3 coins
-    'q': 4, # Queen: 4 coins
+    'n': 4, # Knight: 4 coins
+    'b': 4, # Bishop: 4 coins
+    'r': 5, # Rook: 5 coins
+    'q': 8, # Queen: 8 coins
 }
 
 PIECE_BOUNTIES: Dict[str, int] = {
     'p': 1,
-    'n': 1,
-    'b': 1,
-    'r': 2,
-    'q': 2,
+    'n': 2,
+    'b': 2,
+    'r': 3,
+    'q': 5,
     'k': 0,
 }
 
