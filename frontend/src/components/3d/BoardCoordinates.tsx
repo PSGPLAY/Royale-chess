@@ -13,30 +13,30 @@ interface BoardCoordinatesProps {
 export const BoardCoordinates: FC<BoardCoordinatesProps> = ({ visible = true }) => {
   if (!visible) return null
 
-  // Fixed text styling matching the chunky cartoon white font in reference
-  const fontSize = 0.55
+  // Crisp coordinate styling sitting cleanly on top of the board border
+  const fontSize = 0.44
   const fontColor = '#ffffff'
-  const yPos = 0.24 // Sit on top of the board frame
+  const yPos = 0.30 // Above the tallest theme border (Roman top is ~0.274) to prevent clipping/z-fighting
 
   return (
     <group>
       {/* File Letters (A - H) along the bottom rank (rank 1) */}
       {FILES.map((file, fileIdx) => {
         const [x, , z] = gridToWorld(fileIdx, 0)
-        // Position on the wooden rim in front (rank 1 side)
+        // Position on the border in front (rank 1 side)
         const offsetZ = z + TILE_SIZE * 0.72
 
         return (
           <Text
             key={`file-${file}`}
             position={[x, yPos, offsetZ]}
-            rotation={[-Math.PI / 2 + 0.36, 0, 0]}
+            rotation={[-Math.PI / 2, 0, 0]}
             fontSize={fontSize}
             color={fontColor}
             anchorX="center"
             anchorY="middle"
-            outlineWidth={0.05}
-            outlineColor="#3d2a1b"
+            outlineWidth={0.04}
+            outlineColor="#1a120b"
           >
             {file.toUpperCase()}
           </Text>
@@ -46,20 +46,20 @@ export const BoardCoordinates: FC<BoardCoordinatesProps> = ({ visible = true }) 
       {/* Rank Numbers (1 - 8) along the left file (file A) */}
       {RANKS.map((rank, rankIdx) => {
         const [x, , z] = gridToWorld(0, rankIdx)
-        // Position on the wooden rim to the left (file A side)
+        // Position on the border to the left (file A side)
         const offsetX = x - TILE_SIZE * 0.72
 
         return (
           <Text
             key={`rank-${rank}`}
             position={[offsetX, yPos, z]}
-            rotation={[-Math.PI / 2 + 0.36, 0, 0]}
+            rotation={[-Math.PI / 2, 0, 0]}
             fontSize={fontSize}
             color={fontColor}
             anchorX="center"
             anchorY="middle"
-            outlineWidth={0.05}
-            outlineColor="#3d2a1b"
+            outlineWidth={0.04}
+            outlineColor="#1a120b"
           >
             {rank}
           </Text>

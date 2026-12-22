@@ -7,7 +7,7 @@ import {
   CheckCircle2, Search,
   Compass, Coins, User, UserCheck, UserX,
   X, Check, ExternalLink, Share2, BarChart3,
-  Award, Sparkles, Route,
+  Sparkles, Route,
 } from 'lucide-react'
 import { useAuthStore, authStore } from '../../state/authStore'
 import { navigationStore, useNavigationStore } from '../../state/appNavigationStore'
@@ -40,20 +40,20 @@ interface TrophyTier {
   name: string
   minTrophies: number
   reward: string
-  icon: string
+  image: string
 }
 
 const TROPHY_ROAD_TIERS: TrophyTier[] = [
-  { id: 'bronze', name: 'Bronze', minTrophies: 0, reward: '100 coins', icon: '🥉' },
-  { id: 'silver', name: 'Silver', minTrophies: 200, reward: '200 coins', icon: '🥈' },
-  { id: 'gold', name: 'Gold', minTrophies: 400, reward: '300 coins + Bronze board', icon: '🥇' },
-  { id: 'platinum', name: 'Platinum', minTrophies: 600, reward: '400 coins + Silver pieces', icon: '💠' },
-  { id: 'emerald', name: 'Emerald', minTrophies: 850, reward: '500 coins + Emerald board', icon: '❇️' },
-  { id: 'diamond', name: 'Diamond', minTrophies: 1100, reward: '700 coins + Diamond frame', icon: '💎' },
-  { id: 'master', name: 'Master', minTrophies: 1400, reward: '1,000 coins + Master pieces', icon: '⚡' },
-  { id: 'grandmaster', name: 'Grandmaster', minTrophies: 1700, reward: '1,500 coins + GM frame', icon: '⭐' },
-  { id: 'champion', name: 'Champion', minTrophies: 2000, reward: '2,000 coins + Champion board', icon: '🏆' },
-  { id: 'legend', name: 'Legend', minTrophies: 2500, reward: '3,000 coins + Legendary skin', icon: '👑' },
+  { id: 'bronze', name: 'Bronze', minTrophies: 0, reward: '100 coins', image: '/trophies/Bronze.png' },
+  { id: 'silver', name: 'Silver', minTrophies: 200, reward: '200 coins', image: '/trophies/Sliver.png' },
+  { id: 'gold', name: 'Gold', minTrophies: 400, reward: '300 coins + Bronze board', image: '/trophies/Gold.png' },
+  { id: 'platinum', name: 'Platinum', minTrophies: 600, reward: '400 coins + Silver pieces', image: '/trophies/Platinum.png' },
+  { id: 'ruby', name: 'Ruby', minTrophies: 850, reward: '500 coins + Ruby board', image: '/trophies/Ruby.png' },
+  { id: 'diamond', name: 'Diamond', minTrophies: 1100, reward: '700 coins + Diamond frame', image: '/trophies/Diamond.png' },
+  { id: 'master', name: 'Master', minTrophies: 1400, reward: '1,000 coins + Master pieces', image: '/trophies/Master.png' },
+  { id: 'grandmaster', name: 'Grandmaster', minTrophies: 1700, reward: '1,500 coins + GM frame', image: '/trophies/Grand%20Master.png' },
+  { id: 'champion', name: 'Champion', minTrophies: 2000, reward: '2,000 coins + Champion board', image: '/trophies/Champion.png' },
+  { id: 'legend', name: 'Legend', minTrophies: 2500, reward: '3,000 coins + Legendary skin', image: '/trophies/Legend.png' },
 ]
 
 function isRenderableAvatar(avatar?: string | null): avatar is string {
@@ -597,7 +597,7 @@ export const ProfilePage: FC = () => {
                 {/* Current League Summary Pill */}
                 <div className="rc-hero-league-pill">
                   <div className="rc-hlp-icon">
-                    <Award size={18} />
+                    <img src={currentTier.image} alt={currentTier.name} className="rc-hlp-trophy-img" />
                   </div>
                   <div className="rc-hlp-col">
                     <span className="rc-hlp-kicker">
@@ -768,7 +768,7 @@ export const ProfilePage: FC = () => {
                             />
                           )}
                           <div className="rc-tr-node-circle">
-                            <span>{tier.icon}</span>
+                            <img src={tier.image} alt={tier.name} className="rc-tr-trophy-img" />
                           </div>
                           {idx < TROPHY_ROAD_TIERS.length - 1 && (
                             <span
