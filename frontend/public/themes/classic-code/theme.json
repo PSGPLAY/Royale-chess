@@ -6,5 +6,6 @@
   "is_starter": true,
   "is_active": true,
   "builtin": true,
-  "assets": {}
+  "assets": {},
+  "thumbnail_url": "Active layout.png"
 }

@@ -7,7 +7,7 @@
   "is_active": true,
   "piece_scale": 0.45,
   "price": 500,
-  "thumbnail_url": "Active Layout.png",
+  "thumbnail_url": "Active layout.png",
   "assets": {
     "board": "Board.glb",
     "teamPieces": {

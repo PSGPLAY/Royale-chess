@@ -13,13 +13,28 @@ export interface BoardState {
 
 type Listener = () => void
 
+function loadInitialCameraMode(): 'locked' | 'free' | 'topDown' {
+  try {
+    const saved = localStorage.getItem('rc_user_settings')
+    if (saved) {
+      const parsed = JSON.parse(saved) as { cameraMode?: string }
+      if (parsed.cameraMode === 'free' || parsed.cameraMode === 'topDown' || parsed.cameraMode === 'locked') {
+        return parsed.cameraMode
+      }
+    }
+  } catch {
+    // ignore
+  }
+  return 'locked'
+}
+
 class BoardStore {
   private state: BoardState = {
     selectedSquare: 'c3', // Pre-select C3 as seen in reference image
     hoveredSquare: null,
     targetSquares: ['b3', 'd3', 'c2'], // Highlight sample legal moves matching reference image
     cameraView: 'isometric',
-    cameraMode: 'locked', // Default camera mode
+    cameraMode: loadInitialCameraMode(), // Default camera mode ('locked')
     showLabels: true,
     isHistoryOpen: false,
   }

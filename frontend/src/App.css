@@ -8338,10 +8338,41 @@
   filter: drop-shadow(0 2px 4px rgba(15, 23, 42, 0.35));
 }
 
+.rc-home-loadout-image-frame {
+  width: 100%;
+  max-width: 220px;
+  aspect-ratio: 1 / 1;
+  border-radius: 16px;
+  overflow: hidden;
+  background: transparent;
+  border: none;
+  padding: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.rc-home-loadout-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: 10px;
+  display: block;
+}
+
+.rc-home-loadout-sub {
+  display: none;
+  font-size: 13px;
+  font-weight: 500;
+  color: #475569;
+  line-height: 1.3;
+}
+
 .rc-home-loadout-caption {
   display: flex;
   align-items: center;
   gap: 8px;
+  min-width: 0;
 }
 
 .rc-home-loadout-name {
@@ -11443,7 +11474,8 @@
   .rc-home-loadout-section {
     background: #ffffff;
     border-radius: 18px;
-    padding: 14px 16px;
+    padding: 16px 18px;
+    border: 1px solid #e2e8f0;
     box-shadow: 0 8px 24px rgba(15, 23, 42, 0.07);
   }
 
@@ -11451,26 +11483,62 @@
     flex-direction: row;
     align-items: center;
     justify-content: flex-start;
-    padding: 8px 0 0;
-    gap: 14px;
+    padding: 10px 0 2px;
+    gap: 16px;
   }
 
   .rc-home-loadout-board-art {
-    width: 68px;
-    height: 68px;
+    width: 84px;
+    height: 84px;
     flex-shrink: 0;
   }
 
   .rc-home-loadout-image-frame {
-    width: 96px;
-    max-width: 96px;
+    width: 88px;
+    height: 88px;
+    max-width: 88px;
+    padding: 7px;
+    border-radius: 16px;
     flex-shrink: 0;
+    box-shadow: none;
+  }
+
+  .rc-home-loadout-img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    border-radius: 10px;
   }
 
   .rc-home-loadout-caption {
+    flex: 1;
+    min-width: 0;
     flex-direction: column;
     align-items: flex-start;
-    gap: 4px;
+    gap: 6px;
+  }
+
+  .rc-home-loadout-name {
+    font-size: 17px;
+    font-weight: 900;
+    line-height: 1.2;
+    color: #0f172a;
+    word-break: break-word;
+  }
+
+  .rc-home-equipped-pill {
+    background: #dbeafe;
+    color: #1e40af;
+    border-radius: 999px;
+    padding: 3px 12px;
+    font-size: 11.5px;
+    font-weight: 800;
+    box-shadow: none;
+  }
+
+  .rc-home-loadout-sub {
+    display: block;
+    font-size: 12.5px;
   }
 
   /* Swap table for compact mobile match cards */
@@ -12385,4 +12453,77 @@
 }
 @media (prefers-reduced-motion: reduce) {
   .rc-tr-celebration { animation: none; }
+}
+
+/* Active Loadout compact horizontal card on tablets */
+@media (min-width: 769px) and (max-width: 1024px) {
+  .rc-home-loadout-section {
+    background: #ffffff;
+    border-radius: 20px;
+    padding: 18px 20px;
+    border: 1px solid #e2e8f0;
+    box-shadow: 0 8px 24px rgba(15, 23, 42, 0.07);
+  }
+
+  .rc-home-loadout-preview {
+    flex-direction: row;
+    align-items: center;
+    justify-content: flex-start;
+    padding: 12px 0 4px;
+    gap: 20px;
+  }
+
+  .rc-home-loadout-board-art {
+    width: 96px;
+    height: 96px;
+    flex-shrink: 0;
+  }
+
+  .rc-home-loadout-image-frame {
+    width: 108px;
+    height: 108px;
+    max-width: 108px;
+    padding: 8px;
+    border-radius: 18px;
+    flex-shrink: 0;
+    box-shadow: none;
+  }
+
+  .rc-home-loadout-img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    border-radius: 11px;
+  }
+
+  .rc-home-loadout-caption {
+    flex: 1;
+    min-width: 0;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 7px;
+  }
+
+  .rc-home-loadout-name {
+    font-size: 20px;
+    font-weight: 900;
+    line-height: 1.2;
+    color: #0f172a;
+    word-break: break-word;
+  }
+
+  .rc-home-equipped-pill {
+    background: #dbeafe;
+    color: #1e40af;
+    border-radius: 999px;
+    padding: 4px 14px;
+    font-size: 12px;
+    font-weight: 800;
+    box-shadow: none;
+  }
+
+  .rc-home-loadout-sub {
+    display: block;
+    font-size: 13.5px;
+  }
 }

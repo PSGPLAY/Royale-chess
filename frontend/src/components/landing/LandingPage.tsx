@@ -385,6 +385,7 @@ export const LandingPage: FC = () => {
               <div className="rc-home-loadout-caption">
                 <span className="rc-home-loadout-name">{activeTheme?.name || equippedThemeId}</span>
                 <span className="rc-home-equipped-pill">Equipped</span>
+                <span className="rc-home-loadout-sub">3D Arena &amp; Piece Set</span>
               </div>
             </div>
           </section>

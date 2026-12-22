@@ -11,6 +11,7 @@ import { audioSettingsStore, useAudioSettings } from '../../audio/audioSettingsS
 import { audioEngine } from '../../audio/audioEngine'
 import { api } from '../../api/client'
 import { getEquippedThemeId, setEquippedThemeId } from '../3d/themes/themeStore'
+import { boardStore } from '../../state/boardStore'
 import { BUILT_IN_THEMES } from '../3d/themes/registry'
 import type { ThemeCatalogItem } from '../3d/themes/types'
 import { MobileBottomNav } from '../ui/MobileBottomNav'
@@ -37,6 +38,7 @@ interface SavedUserSettings {
   preMoves?: boolean
   highlightLegal?: boolean
   clickConfirmation?: boolean
+  cameraMode?: 'locked' | 'free' | 'topDown'
   notifFriendReq?: boolean
   notifMatchInvite?: boolean
   notifSound?: boolean
@@ -122,6 +124,9 @@ export const SettingsPage: FC = () => {
   const [preMoves, setPreMoves] = useState(savedInitial.preMoves ?? true)
   const [highlightLegal, setHighlightLegal] = useState(savedInitial.highlightLegal ?? true)
   const [clickConfirmation, setClickConfirmation] = useState(savedInitial.clickConfirmation ?? false)
+  const [cameraMode, setCameraMode] = useState<'locked' | 'free' | 'topDown'>(
+    savedInitial.cameraMode === 'free' || savedInitial.cameraMode === 'topDown' ? savedInitial.cameraMode : 'locked'
+  )
 
   // Notifications states
   const [notifFriendReq, setNotifFriendReq] = useState(savedInitial.notifFriendReq ?? true)
@@ -150,6 +155,7 @@ export const SettingsPage: FC = () => {
       preMoves,
       highlightLegal,
       clickConfirmation,
+      cameraMode,
       notifFriendReq,
       notifMatchInvite,
       notifSound,
@@ -174,6 +180,7 @@ export const SettingsPage: FC = () => {
     preMoves,
     highlightLegal,
     clickConfirmation,
+    cameraMode,
     notifFriendReq,
     notifMatchInvite,
     notifSound,
@@ -281,6 +288,7 @@ export const SettingsPage: FC = () => {
       preMoves,
       highlightLegal,
       clickConfirmation,
+      cameraMode,
       notifFriendReq,
       notifMatchInvite,
       notifSound,
@@ -304,6 +312,7 @@ export const SettingsPage: FC = () => {
       }
 
       setEquippedThemeId(equippedTheme)
+      boardStore.setCameraMode(cameraMode)
 
       setSavedPrefsSnapshot(currentPrefsSnapshot)
       setDraftAvatar(null)
@@ -344,6 +353,9 @@ export const SettingsPage: FC = () => {
       setPreMoves((snap.preMoves as boolean) ?? true)
       setHighlightLegal((snap.highlightLegal as boolean) ?? true)
       setClickConfirmation((snap.clickConfirmation as boolean) ?? false)
+      const cm = snap.cameraMode === 'free' || snap.cameraMode === 'topDown' ? snap.cameraMode : 'locked'
+      setCameraMode(cm)
+      boardStore.setCameraMode(cm)
       setNotifFriendReq((snap.notifFriendReq as boolean) ?? true)
       setNotifMatchInvite((snap.notifMatchInvite as boolean) ?? true)
       setNotifSound((snap.notifSound as boolean) ?? true)
@@ -804,6 +816,55 @@ export const SettingsPage: FC = () => {
                   <p className="rc-pane-sub">
                     Configure board assistance, pre-moves, and pawn promotion.
                   </p>
+
+                  <div className="rc-field-group" style={{ marginTop: 18 }}>
+                    <label className="rc-field-label">CAMERA MODE</label>
+                    <div
+                      style={{
+                        display: 'grid',
+                        gridTemplateColumns: 'repeat(auto-fit, minmax(160px, 1fr))',
+                        gap: 10,
+                        marginTop: 6,
+                      }}
+                    >
+                      {([
+                        { id: 'locked', label: 'Default', desc: 'Fixed elevated tactical view' },
+                        { id: 'free', label: 'Free Movement', desc: 'Drag and zoom freely in 3D' },
+                        { id: 'topDown', label: 'Top-Down', desc: 'Classic overhead board angle' },
+                      ] as const).map((opt) => {
+                        const isSelected = cameraMode === opt.id
+                        return (
+                          <button
+                            key={opt.id}
+                            type="button"
+                            onClick={() => {
+                              audioEngine.playButtonClick()
+                              setCameraMode(opt.id)
+                              boardStore.setCameraMode(opt.id)
+                            }}
+                            style={{
+                              textAlign: 'left',
+                              padding: '12px 14px',
+                              borderRadius: 12,
+                              border: isSelected ? '2px solid #1d4ed8' : '1.5px solid #cbd5e1',
+                              background: isSelected ? '#eff6ff' : '#ffffff',
+                              cursor: 'pointer',
+                              display: 'flex',
+                              flexDirection: 'column',
+                              gap: 4,
+                            }}
+                          >
+                            <span style={{ fontSize: 13.5, fontWeight: 800, color: isSelected ? '#1d4ed8' : '#0f172a' }}>
+                              {opt.label}
+                            </span>
+                            <span style={{ fontSize: 11.5, color: '#64748b', lineHeight: 1.3 }}>
+                              {opt.desc}
+                            </span>
+                          </button>
+                        )
+                      })}
+                    </div>
+                  </div>
 
                   <div className="rc-toggles-list" style={{ marginTop: 16 }}>
                     <div className="rc-toggle-card">
