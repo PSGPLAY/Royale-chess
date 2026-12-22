@@ -348,7 +348,7 @@ export const MatchReplayModal: FC<MatchReplayModalProps> = ({ match, onClose }) 
                         >
                           <span className="chip-icon">{item.icon}</span>
                           <span className="chip-name">{item.title}</span>
-                          <span className="chip-cost">{item.cost}🪙</span>
+                          <span className="chip-cost">{item.cost}c</span>
                         </div>
                       )
                     })}
@@ -379,7 +379,7 @@ export const MatchReplayModal: FC<MatchReplayModalProps> = ({ match, onClose }) 
                         >
                           <span className="chip-icon">{item.icon}</span>
                           <span className="chip-name">{item.title}</span>
-                          <span className="chip-cost">{item.cost}🪙</span>
+                          <span className="chip-cost">{item.cost}c</span>
                         </div>
                       )
                     })}

@@ -1,8 +1,9 @@
 import type { FC } from 'react'
-import { Trophy, RotateCcw, Eye, Skull, Scale, Home, Swords } from 'lucide-react'
+import { Trophy, RotateCcw, Eye, Skull, Scale, Home, Swords, Star, CheckCircle2 } from 'lucide-react'
 import { useGameStore, gameStore } from '../../state/gameStore'
 import { useMultiplayerStore, multiplayerStore } from '../../state/multiplayerStore'
 import { useNavigationStore, navigationStore } from '../../state/appNavigationStore'
+import { useAuthStore } from '../../state/authStore'
 import { audioEngine } from '../../audio/audioEngine'
 
 const MODE_DISPLAY_NAMES: Record<string, string> = {
@@ -16,6 +17,19 @@ const MODE_DISPLAY_NAMES: Record<string, string> = {
   pvp_normal: 'Classic Pass & Play',
 }
 
+function getLeagueName(trophies: number): string {
+  if (trophies >= 2500) return 'Legend League'
+  if (trophies >= 2000) return 'Champion League'
+  if (trophies >= 1700) return 'Grandmaster League'
+  if (trophies >= 1400) return 'Master League'
+  if (trophies >= 1100) return 'Diamond League'
+  if (trophies >= 850) return 'Ruby League'
+  if (trophies >= 600) return 'Platinum League'
+  if (trophies >= 400) return 'Gold League'
+  if (trophies >= 200) return 'Silver League'
+  return 'Bronze League'
+}
+
 /**
  * Victory / Game Over Popup Modal
  * Displays the winner, how they won (Checkmate, Stalemate, Draw), match stats,
@@ -25,6 +39,7 @@ export const GameOverModal: FC = () => {
   const { gameOver } = useGameStore()
   const { isOnlineMatch, activeMatch } = useMultiplayerStore()
   const { activeModeId } = useNavigationStore()
+  const { user } = useAuthStore()
 
   if (!gameOver) return null
 
@@ -39,6 +54,12 @@ export const GameOverModal: FC = () => {
     : (activeModeId || 'pvp_royale')
 
   const modeTitle = MODE_DISPLAY_NAMES[currentMode] || (currentMode.includes('royale') ? 'Royale Mode' : 'Classic Chess')
+  const isRoyaleMode = currentMode.includes('royale')
+  const isRankedOnline = isOnlineMatch && currentMode.includes('ranked') && Boolean(user)
+  const totalTrophies = user
+    ? (isRoyaleMode ? user.royale_rating : user.normal_rating) ?? user.rating_elo ?? 0
+    : 0
+  const leagueName = getLeagueName(totalTrophies)
 
   const handleNewGame = async () => {
     audioEngine.playButtonClick()
@@ -83,9 +104,12 @@ export const GameOverModal: FC = () => {
 
         {/* 1. Header Trophy / Faction Crest */}
         <div className="trophy-wrapper">
-          {isBlueWin && <Trophy size={56} className="victory-icon blue" />}
-          {isRedWin && <Skull size={56} className="victory-icon red" />}
-          {isDraw && <Scale size={56} className="victory-icon draw" />}
+          {isBlueWin && <Trophy size={38} className="victory-icon blue" />}
+          {isRedWin && <Skull size={38} className="victory-icon red" />}
+          {isDraw && <Scale size={38} className="victory-icon draw" />}
+          <span className="trophy-star-badge" aria-hidden="true">
+            <Star size={12} fill="currentColor" strokeWidth={2} />
+          </span>
         </div>
 
         {/* 2. Winner Announcement */}
@@ -95,18 +119,39 @@ export const GameOverModal: FC = () => {
           </span>
           <h2 className="winner-headline">{gameOver.winnerTitle}</h2>
           <div className="win-reason-badge">
+            <CheckCircle2 size={13} />
             <span>By {gameOver.reason}</span>
           </div>
         </div>
 
+        {/* 2b. Ranked Trophy Summary */}
+        {isRankedOnline && (
+          <div className="game-over-trophy-card">
+            <div className="gotc-left">
+              <div className="gotc-icon">
+                <Trophy size={18} />
+              </div>
+              <div className="gotc-info">
+                <strong className="gotc-title">
+                  {totalTrophies.toLocaleString()} Trophies
+                </strong>
+                <span className="gotc-sub">
+                  {isRoyaleMode ? 'Royale Road' : 'Normal Road'} • {leagueName}
+                </span>
+              </div>
+            </div>
+            <span className="gotc-pill">{leagueName.replace(' League', '').toUpperCase()}</span>
+          </div>
+        )}
+
         {/* 3. Match Stats */}
         <div className="match-stats-row">
           <div className="stat-box">
-            <span className="stat-label">Total Moves</span>
+            <span className="stat-label">TOTAL MOVES</span>
             <span className="stat-value">{gameOver.movesCount}</span>
           </div>
           <div className="stat-box">
-            <span className="stat-label">Game Mode</span>
+            <span className="stat-label">GAME MODE</span>
             <span className="stat-value">{modeTitle}</span>
           </div>
         </div>

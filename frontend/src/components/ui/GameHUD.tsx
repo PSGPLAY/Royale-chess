@@ -39,7 +39,7 @@ export const GameHUD: FC = () => {
         >
           <div className="bottle-icon-wrapper">
             <div className="potion-glow" />
-            <span className="potion-emoji">🪙</span>
+            <Coins size={20} className="potion-emoji" />
           </div>
           <div className="currency-numbers">
             <span className="curr-amount">

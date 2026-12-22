@@ -241,7 +241,7 @@ const ReplayScreen: FC = () => {
           <div className={`player-banner opponent-banner banner-red ${turn === 'b' ? 'active-turn' : ''}`}>
             <div className="banner-avatar-wrap">
               <div className="banner-avatar">
-                <span className="avatar-flag">{isRoyale ? '🥊' : '♚'}</span>
+                <span className="avatar-flag">{isRoyale ? <Shield size={15} /> : <Shield size={15} />}</span>
               </div>
               {turn === 'b' && <div className="turn-pulse-dot" />}
             </div>
@@ -267,7 +267,7 @@ const ReplayScreen: FC = () => {
           <div className={`player-banner player-banner-bottom banner-blue ${turn === 'w' ? 'active-turn' : ''}`}>
             <div className="banner-avatar-wrap">
               <div className="banner-avatar">
-                <span className="avatar-flag">{isRoyale ? '👑' : '♔'}</span>
+                <span className="avatar-flag">{isRoyale ? <Crown size={15} /> : <Crown size={15} />}</span>
               </div>
               {turn === 'w' && <div className="turn-pulse-dot" />}
             </div>

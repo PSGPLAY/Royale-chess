@@ -54,7 +54,7 @@ const FriendRequestNotifier: FC = () => {
             }
             if (notifEnabled) {
               const delta = newCount - prevCountRef.current
-              setToast(`📨 You have ${delta} new friend request${delta > 1 ? 's' : ''}!`)
+              setToast(`You have ${delta} new friend request${delta > 1 ? 's' : ''}!`)
               if (toastTimerRef.current) window.clearTimeout(toastTimerRef.current)
               toastTimerRef.current = window.setTimeout(() => setToast(null), 7000)
             }
@@ -78,7 +78,7 @@ const FriendRequestNotifier: FC = () => {
   return (
     <div className="rc-global-friend-toast" onClick={() => setToast(null)} title="Click to dismiss">
       <span>{toast}</span>
-      <span className="rc-gft-dismiss">✕</span>
+      <span className="rc-gft-dismiss" aria-label="Dismiss">x</span>
     </div>
   )
 }

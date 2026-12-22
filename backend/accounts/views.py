@@ -212,7 +212,11 @@ class LeaderboardView(APIView):
         except (TypeError, ValueError):
             return Response({'error': 'Limit must be an integer.'}, status=status.HTTP_400_BAD_REQUEST)
         limit = max(1, min(limit, 100))
-        top_players = PlayerProfile.objects.filter(user__is_active=True).order_by('-rating_elo')[:limit]
+        mode = request.query_params.get('mode', 'normal')
+        if mode not in ('normal', 'royale'):
+            return Response({'error': 'Invalid mode.'}, status=status.HTTP_400_BAD_REQUEST)
+        field = 'royale_rating' if mode == 'royale' else 'normal_rating'
+        top_players = PlayerProfile.objects.filter(user__is_active=True).order_by('-' + field, 'user_id')[:limit]
         serializer = LeaderboardSerializer(top_players, many=True)
         return Response(serializer.data)
 

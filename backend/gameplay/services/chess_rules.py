@@ -517,61 +517,47 @@ def execute_server_resign(match, player: str) -> Tuple[bool, str, Dict[str, Any]
 
 
 def finalize_match_stats(match) -> None:
-    """
-    Updates player ELO ratings, persistent gold currency, and match records
-    when a match concludes.
-    """
+    """Apply completed match results once, under database locks."""
+    from django.db import transaction
+    from gameplay.models import Match
+    from accounts.models import PlayerProfile
+
+    if match.status != 'completed' or match.winner not in ('w', 'b', 'draw'):
+        return
     try:
-        white_profile = match.white_player.profile if match.white_player else None
-        black_profile = match.black_player.profile if match.black_player else None
-
-        winner = match.winner
-
-        if white_profile and black_profile:
-            # Full ELO calculation between two registered players
-            rating_field = 'royale_rating' if match.is_royale_mode else 'normal_rating'
-            rw = getattr(white_profile, rating_field)
-            rb = getattr(black_profile, rating_field)
-
-            ew = 1.0 / (1.0 + 10.0 ** ((rb - rw) / 400.0))
-            eb = 1.0 - ew
-
-            if winner == 'w':
-                sw, sb = 1.0, 0.0
-            elif winner == 'b':
-                sw, sb = 0.0, 1.0
-            else:
-                sw, sb = 0.5, 0.5
-
-            k = 32
-            delta_w = round(k * (sw - ew))
-            delta_b = round(k * (sb - eb))
-
-            setattr(white_profile, rating_field, max(0, rw + delta_w))
-            setattr(black_profile, rating_field, max(0, rb + delta_b))
-            # Legacy clients use this field; mirror the most recently played mode.
-            white_profile.rating_elo = white_profile.normal_rating if rating_field == 'normal_rating' else white_profile.royale_rating
-            black_profile.rating_elo = black_profile.normal_rating if rating_field == 'normal_rating' else black_profile.royale_rating
-
-        # Update match tallies & persistent coins
-        for prof, role in [(white_profile, 'w'), (black_profile, 'b')]:
-            if not prof:
-                continue
-            prof.total_matches += 1
-            if winner == role:
-                prof.wins += 1
-                prof.persistent_coins += 25  # Victory reward
-            elif winner == 'draw':
-                prof.draws += 1
-                prof.persistent_coins += 10  # Draw reward
-            else:
-                prof.losses += 1
-                prof.persistent_coins += 5   # Consolation reward
-            prof.save()
-
+        with transaction.atomic():
+            locked = Match.objects.select_for_update().get(pk=match.pk)
+            if locked.stats_finalized:
+                match.stats_finalized = True
+                return
+            locked.stats_finalized = True
+            locked.save(update_fields=['stats_finalized'])
+            ranked = locked.mode in ('royale', 'ranked_royale', 'ranked_normal')
+            field = 'royale_rating' if locked.is_royale_mode else 'normal_rating'
+            for user_id, role in sorted(
+                [(locked.white_player_id, 'w'), (locked.black_player_id, 'b')],
+                key=lambda pair: pair[0] or 0,
+            ):
+                if not user_id:
+                    continue
+                prof = PlayerProfile.objects.select_for_update().get(user_id=user_id)
+                prof.total_matches += 1
+                if locked.winner == role:
+                    prof.wins += 1
+                    prof.persistent_coins += 25
+                    delta = 30
+                elif locked.winner == 'draw':
+                    prof.draws += 1
+                    prof.persistent_coins += 10
+                    delta = 0
+                else:
+                    prof.losses += 1
+                    prof.persistent_coins += 5
+                    delta = -25
+                if ranked:
+                    setattr(prof, field, max(0, getattr(prof, field) + delta))
+                    prof.rating_elo = getattr(prof, field)
+                prof.save()
+        match.stats_finalized = True
     except Exception:
-        # Guest players have no profile; unexpected database failures should be
-        # visible in server logs rather than silently losing match rewards.
         logger.exception('Failed to finalize match statistics for match %s', match.id)
-
-

@@ -16,12 +16,12 @@ export const PIECE_NAMES: Record<PieceType, string> = {
 }
 
 export const PIECE_ICONS: Record<PieceType, string> = {
-  p: '♟️',
-  n: '♞',
-  b: '♝',
-  r: '♜',
-  q: '♛',
-  k: '♚',
+  p: 'P',
+  n: 'N',
+  b: 'B',
+  r: 'R',
+  q: 'Q',
+  k: 'K',
 }
 
 export interface AnimatingPiece {
@@ -278,9 +278,9 @@ class GameStore {
         player,
         action: 'reroll',
         pieceName: 'Reroll',
-        icon: '🔄',
+        icon: 'R',
         toSquare: '--',
-        description: `${playerLabel} rerolled shop (-1 🪙, turn passed)`,
+        description: `${playerLabel} rerolled shop (-1 coin, turn passed)`,
         timestamp: Date.now(),
       }
 
@@ -337,7 +337,7 @@ class GameStore {
           // In Royale mode, hint that the player can also spawn a piece to block
           const isRoyale = royalModeStore.getState().gameMode === 'royal'
           status = isRoyale
-            ? `⚠️ Check! ${teamName} King in Danger! (Move king or spawn a piece to block)`
+            ? `Check! ${teamName} King in Danger! (Move king or spawn a piece to block)`
             : `Check! ${teamName} King in Danger!`
         } else if (result.isDraw) {
           status = 'Draw!'

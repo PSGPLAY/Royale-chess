@@ -75,7 +75,7 @@ export const GameHeader: FC = () => {
         <div className={`active-mode-badge ${gameMode === 'royal' ? 'royal-badge' : 'normal-badge'}`}>
           <span>
             {isOnlineMatch
-              ? `🌐 Online: ${myRole === 'w' ? 'Blue' : 'Red'} vs ${opponentName}`
+              ? `Online: ${myRole === 'w' ? 'Blue' : 'Red'} vs ${opponentName}`
               : currentMode?.title || (gameMode === 'royal' ? 'Royale Mode' : 'Normal Chess')}
           </span>
         </div>
@@ -113,9 +113,9 @@ export const GameHeader: FC = () => {
           <div className={`rc-capture-hint-pill ${captureTargetsCount > 0 ? 'can-capture' : 'no-capture'}`}>
             <span>
               {captureTargetsCount > 0
-                ? `⚔️ ${captureTargetsCount} Capture${captureTargetsCount > 1 ? 's' : ''} Available`
+                ? `${captureTargetsCount} Capture${captureTargetsCount > 1 ? 's' : ''} Available`
                 : validMoves.length > 0
-                  ? '◯ Move Only (No Captures)'
+                  ? 'Move Only (No Captures)'
                   : 'Blocked (No Moves)'}
             </span>
           </div>

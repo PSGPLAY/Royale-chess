@@ -1,11 +1,11 @@
 import type { FC } from 'react'
 import { useState, useEffect, useCallback, useRef } from 'react'
 import {
-  ArrowLeft, Trophy, LogOut, Crown, Shield,
+  Trophy, Crown, Shield,
   Calendar, Eye, Swords, UserPlus,
   Clock, Flame, Users,
   CheckCircle2, Search,
-  Compass, Coins, User, UserCheck, UserX,
+  Compass, User, UserCheck, UserX,
   X, Check, ExternalLink, Share2, BarChart3,
   Sparkles, Route,
 } from 'lucide-react'
@@ -21,6 +21,7 @@ import type {
 import { audioEngine } from '../../audio/audioEngine'
 import { getGuestDisplayName } from '../../utils/guestSession'
 import { MobileBottomNav } from '../ui/MobileBottomNav'
+import { AppHeader } from '../ui/AppHeader'
 
 interface EngagementItem {
   id: string
@@ -44,16 +45,17 @@ interface TrophyTier {
 }
 
 const TROPHY_ROAD_TIERS: TrophyTier[] = [
-  { id: 'bronze', name: 'Bronze', minTrophies: 0, reward: '100 coins', image: '/trophies/Bronze.png' },
-  { id: 'silver', name: 'Silver', minTrophies: 200, reward: '200 coins', image: '/trophies/Sliver.png' },
-  { id: 'gold', name: 'Gold', minTrophies: 400, reward: '300 coins + Bronze board', image: '/trophies/Gold.png' },
-  { id: 'platinum', name: 'Platinum', minTrophies: 600, reward: '400 coins + Silver pieces', image: '/trophies/Platinum.png' },
-  { id: 'ruby', name: 'Ruby', minTrophies: 850, reward: '500 coins + Ruby board', image: '/trophies/Ruby.png' },
-  { id: 'diamond', name: 'Diamond', minTrophies: 1100, reward: '700 coins + Diamond frame', image: '/trophies/Diamond.png' },
-  { id: 'master', name: 'Master', minTrophies: 1400, reward: '1,000 coins + Master pieces', image: '/trophies/Master.png' },
-  { id: 'grandmaster', name: 'Grandmaster', minTrophies: 1700, reward: '1,500 coins + GM frame', image: '/trophies/Grand%20Master.png' },
-  { id: 'champion', name: 'Champion', minTrophies: 2000, reward: '2,000 coins + Champion board', image: '/trophies/Champion.png' },
-  { id: 'legend', name: 'Legend', minTrophies: 2500, reward: '3,000 coins + Legendary skin', image: '/trophies/Legend.png' },
+  { id: 'unranked', name: 'Unranked', minTrophies: 0, reward: '', image: '' },
+  { id: 'bronze', name: 'Bronze', minTrophies: 200, reward: '', image: '/trophies/Bronze.png' },
+  { id: 'silver', name: 'Silver', minTrophies: 300, reward: '', image: '/trophies/Sliver.png' },
+  { id: 'gold', name: 'Gold', minTrophies: 600, reward: '', image: '/trophies/Gold.png' },
+  { id: 'platinum', name: 'Platinum', minTrophies: 1000, reward: '', image: '/trophies/Platinum.png' },
+  { id: 'emerald', name: 'Emerald', minTrophies: 1500, reward: '', image: '' },
+  { id: 'diamond', name: 'Diamond', minTrophies: 2000, reward: '', image: '/trophies/Diamond.png' },
+  { id: 'master', name: 'Master', minTrophies: 2500, reward: '', image: '/trophies/Master.png' },
+  { id: 'grandmaster', name: 'Grandmaster', minTrophies: 3000, reward: '', image: '/trophies/Grand%20Master.png' },
+  { id: 'champion', name: 'Champion', minTrophies: 3500, reward: '', image: '/trophies/Champion.png' },
+  { id: 'legend', name: 'Legend', minTrophies: 4000, reward: '', image: '/trophies/Legend.png' },
 ]
 
 function isRenderableAvatar(avatar?: string | null): avatar is string {
@@ -209,7 +211,7 @@ export const ProfilePage: FC = () => {
             const newRequests = freshData.received_requests.filter((r) => !prevIds.has(r.id))
             if (newRequests.length > 0) {
               const names = newRequests.map((r) => r.sender_nickname || r.sender_username).join(', ')
-              showToast(`📨 New friend request from ${names}!`, 6000)
+              showToast(`New friend request from ${names}!`, 6000)
             }
             return freshData
           })
@@ -275,10 +277,10 @@ export const ProfilePage: FC = () => {
 
   // 6. Fetch rankings & match history
   const fetchRankings = useCallback(() => {
-    api.getLeaderboard(20)
+    api.getLeaderboard(20, roadMode)
       .then(setLeaderboard)
       .catch(() => setLeaderboard([]))
-  }, [])
+  }, [roadMode])
 
   useEffect(() => {
     if (profileTab === 'leaderboard') {
@@ -325,6 +327,26 @@ export const ProfilePage: FC = () => {
   const currentTier = TROPHY_ROAD_TIERS[currentTierIndex]
   const upcomingTier = TROPHY_ROAD_TIERS[currentTierIndex + 1] ?? null
 
+  const [celebration, setCelebration] = useState('')
+  useEffect(() => {
+    if (!user?.username || isViewingOther) return
+    const timers: ReturnType<typeof setTimeout>[] = []
+    for (const [mode, trophies] of [['royale', royaleElo], ['normal', normalElo]] as const) {
+      const key = `trophy-rank:${user.username}:${mode}`
+      const index = TROPHY_ROAD_TIERS.reduce((n, tier, i) => trophies >= tier.minTrophies ? i : n, 0)
+      try {
+        const previous = localStorage.getItem(key)
+        if (previous !== null && index > Number(previous)) {
+          setCelebration(`${mode === 'royale' ? 'Royale' : 'Classic'}: ${TROPHY_ROAD_TIERS[index].name} unlocked!`)
+          timers.push(setTimeout(() => setCelebration(''), 6000))
+        }
+        localStorage.setItem(key, String(index))
+      } catch { /* Storage may be unavailable. */ }
+    }
+    return () => timers.forEach(clearTimeout)
+  }, [user?.username, isViewingOther, royaleElo, normalElo])
+
+
   const handleLogout = async () => {
     audioEngine.playButtonClick()
     await authStore.logout()
@@ -368,7 +390,7 @@ export const ProfilePage: FC = () => {
         return {
           id: m.id,
           opponentName: oppName,
-          opponentAvatar: isRoyale ? '👑' : '♟️',
+          opponentAvatar: isRoyale ? 'R' : 'C',
           modeTitle: isRoyale ? 'Royale Strategy' : 'Normal Chess',
           endReason: m.end_reason || 'Completed',
           sideLabel: iAmWhite ? 'White' : 'Black',
@@ -383,102 +405,8 @@ export const ProfilePage: FC = () => {
   return (
     <div className="rc-profile-screen">
 
-      {/* ═══════════════ 1. TOP HEADER (Matches Homepage & Settings) ═════ */}
-      <header className="rc-home-header">
-        <div className="rc-home-header-inner">
-          <div className="rc-home-header-left">
-            <div
-              className="rc-home-brand"
-              onClick={() => navigationStore.returnToLanding()}
-              title="Return to lobby"
-            >
-              <div className="rc-home-brand-icon">
-                <Crown size={20} strokeWidth={2.4} />
-              </div>
-              <span className="rc-home-brand-title">Royal Chess</span>
-            </div>
-
-            <nav className="rc-home-nav">
-              <button
-                className="rc-home-nav-link"
-                onClick={() => navigationStore.returnToLanding()}
-              >
-                Home
-              </button>
-              <button
-                className="rc-home-nav-link"
-                onClick={() => navigationStore.openSettingsPage()}
-              >
-                Settings
-              </button>
-            </nav>
-          </div>
-
-          <div className="rc-home-header-right">
-            {isAuthenticated && user ? (
-              <>
-                <div className="rc-home-coins-pill" title="Coins">
-                  <Coins size={15} className="rc-home-coin-icon" />
-                  <span>{user.persistent_coins.toLocaleString()} Coins</span>
-                </div>
-                <div className="rc-home-coins-pill" title="Wins">
-                  <Trophy size={15} className="rc-home-coin-icon" />
-                  <span>{user.wins} Trophies</span>
-                </div>
-              </>
-            ) : (
-              <div className="rc-home-coins-pill" title="Guest Coins">
-                <Coins size={15} className="rc-home-coin-icon" />
-                <span>0 Coins</span>
-              </div>
-            )}
-
-            <button
-              className="rc-settings-lobby-icon-btn"
-              onClick={() => navigationStore.returnToLanding()}
-              title="Return to Main Menu"
-              aria-label="Return to Main Menu"
-            >
-              <ArrowLeft size={16} />
-            </button>
-
-            {isAuthenticated && user ? (
-              <>
-                <button
-                  className="rc-home-user-pill"
-                  onClick={() => navigationStore.openProfilePage('overview')}
-                  title="View my profile"
-                >
-                  <span className="rc-home-user-avatar">
-                    {isRenderableAvatar(user.avatar) ? (
-                      <img src={user.avatar} alt="Avatar" />
-                    ) : (
-                      (user.nickname || user.username).charAt(0).toUpperCase()
-                    )}
-                  </span>
-                  <span className="rc-home-user-name">{user.nickname || user.username}</span>
-                </button>
-                <button
-                  className="rc-profile-logout-btn"
-                  onClick={handleLogout}
-                  title="Log Out"
-                  aria-label="Log Out"
-                >
-                  <LogOut size={15} />
-                </button>
-              </>
-            ) : (
-              <button
-                className="rc-home-login-btn"
-                onClick={() => authStore.openAuthModal()}
-              >
-                <User size={14} />
-                <span>Log In</span>
-              </button>
-            )}
-          </div>
-        </div>
-      </header>
+      {/* ═══════════════ 1. SHARED TOP HEADER ═══════════════════════════ */}
+      <AppHeader activePage="profile" onLogout={handleLogout} />
 
       {/* ═══════════════ MAIN SCROLLABLE CONTAINER ═════════════════════════ */}
       <main className="rc-profile-container">
@@ -553,7 +481,7 @@ export const ProfilePage: FC = () => {
                         onError={() => setFailedAvatarUrl(resolvedAvatar)}
                       />
                     ) : (
-                      <div className="rc-hero-avatar-fallback">👑</div>
+                      <div className="rc-hero-avatar-fallback"><Crown size={28} /></div>
                     )}
                     <div className="rc-hero-lvl-badge">{totalBattles} GAMES</div>
                     {!isViewingOther && <div className="rc-hero-avi-online" />}
@@ -597,7 +525,7 @@ export const ProfilePage: FC = () => {
                 {/* Current League Summary Pill */}
                 <div className="rc-hero-league-pill">
                   <div className="rc-hlp-icon">
-                    <img src={currentTier.image} alt={currentTier.name} className="rc-hlp-trophy-img" />
+                    {currentTier.image ? <img src={currentTier.image} alt={currentTier.name} className="rc-hlp-trophy-img" /> : <Shield />}
                   </div>
                   <div className="rc-hlp-col">
                     <span className="rc-hlp-kicker">
@@ -732,7 +660,7 @@ export const ProfilePage: FC = () => {
                     }}
                   >
                     <Shield size={14} />
-                    <span>Normal Road ({normalElo})</span>
+                    <span>Classic Road ({normalElo})</span>
                   </button>
                 </div>
 
@@ -744,6 +672,13 @@ export const ProfilePage: FC = () => {
                 </div>
               </div>
 
+              {celebration && <div role="status" className="rc-tr-celebration">{celebration}</div>}
+              <div className="rc-tr-progress">
+                <strong>{currentTier.name.toUpperCase()}</strong>
+                <div>{activeRoadTrophies.toLocaleString()} / {upcomingTier ? upcomingTier.minTrophies.toLocaleString() : '4,000+'} trophies</div>
+                <progress value={activeRoadTrophies} max={upcomingTier?.minTrophies ?? 4000} />
+                <div>{upcomingTier ? `${upcomingTier.minTrophies - activeRoadTrophies} trophies until ${upcomingTier.name}` : 'Maximum rank reached'}</div>
+              </div>
               {/* Horizontal Scrollable Trophy Road Track */}
               <div className="rc-tr-track-scroll">
                 <div className="rc-tr-track">
@@ -768,7 +703,7 @@ export const ProfilePage: FC = () => {
                             />
                           )}
                           <div className="rc-tr-node-circle">
-                            <img src={tier.image} alt={tier.name} className="rc-tr-trophy-img" />
+                            {tier.image ? <img src={tier.image} alt={tier.name} className="rc-tr-trophy-img" /> : <Shield />}
                           </div>
                           {idx < TROPHY_ROAD_TIERS.length - 1 && (
                             <span
@@ -785,9 +720,9 @@ export const ProfilePage: FC = () => {
                           {isUnlocked && <span className="rc-tr-tag unlocked">UNLOCKED</span>}
                           <strong className="rc-tr-tier-name">{tier.name}</strong>
                           <span className="rc-tr-tier-req">
-                            {tier.minTrophies === 0 ? 'Start' : `${tier.minTrophies.toLocaleString()} 🏆`}
+                            {tier.minTrophies === 0 ? 'Start' : `${tier.minTrophies.toLocaleString()} Trophies`}
                           </span>
-                          <span className="rc-tr-tier-reward">{tier.reward}</span>
+
                         </div>
                       </div>
                     )
@@ -1081,7 +1016,7 @@ export const ProfilePage: FC = () => {
                                     {isRenderableAvatar(p.avatar) ? (
                                       <img src={p.avatar} alt={p.username} className="nav-avatar-img" />
                                     ) : (
-                                      '♟️'
+                                      <User size={14} />
                                     )}
                                   </span>
                                   <div>
@@ -1148,7 +1083,7 @@ export const ProfilePage: FC = () => {
                                   {isRenderableAvatar(req.sender_avatar) ? (
                                     <img src={req.sender_avatar} alt={req.sender_username} className="nav-avatar-img" />
                                   ) : (
-                                    '♟️'
+                                    <User size={14} />
                                   )}
                                 </span>
                                 <div>
@@ -1190,7 +1125,7 @@ export const ProfilePage: FC = () => {
                                     {isRenderableAvatar(req.receiver_avatar) ? (
                                       <img src={req.receiver_avatar} alt={req.receiver_username} className="nav-avatar-img" />
                                     ) : (
-                                      '♟️'
+                                      <User size={14} />
                                     )}
                                   </span>
                                   <div>
@@ -1219,7 +1154,7 @@ export const ProfilePage: FC = () => {
                                   {isRenderableAvatar(friend.avatar) ? (
                                     <img src={friend.avatar} alt={friend.username} className="nav-avatar-img" />
                                   ) : (
-                                    '👤'
+                                    <User size={14} />
                                   )}
                                 </span>
                                 <span className="rc-ally-online-dot" />
@@ -1312,15 +1247,19 @@ export const ProfilePage: FC = () => {
                 className="rc-modal-close-btn"
                 onClick={() => navigationStore.openProfilePage('overview')}
               >
-                ✕
+                <X size={16} />
               </button>
             </div>
 
             <div className="rc-modal-body">
+              <div className="rc-tr-mode-tabs">
+                <button onClick={() => setRoadMode('royale')} aria-pressed={roadMode === 'royale'}>Royale</button>
+                <button onClick={() => setRoadMode('normal')} aria-pressed={roadMode === 'normal'}>Classic</button>
+              </div>
               <div className="rc-modal-table-header">
                 <span>#</span>
                 <span>Player</span>
-                <span>ELO</span>
+                <span>Trophies</span>
                 <span>W / L</span>
                 <span>Win Rate</span>
                 <span>Matches</span>
@@ -1341,7 +1280,7 @@ export const ProfilePage: FC = () => {
                         className={`rc-modal-row ${isMe ? 'rc-modal-row-me' : ''}`}
                       >
                         <div className="rc-modal-rank-col">
-                          {rank === 1 ? '🥇' : rank === 2 ? '🥈' : rank === 3 ? '🥉' : `#${rank}`}
+                          {`#${rank}`}
                         </div>
                         <div className="rc-modal-user-col">
                           <span
@@ -1355,7 +1294,7 @@ export const ProfilePage: FC = () => {
                           </span>
                           <span className="rc-modal-user-at">@{item.username}</span>
                         </div>
-                        <div className="rc-modal-elo-col">{item.rating_elo}</div>
+                        <div className="rc-modal-elo-col">{roadMode === 'royale' ? item.royale_rating : item.normal_rating}</div>
                         <div className="rc-modal-wl-col">
                           <span className="rc-wl-w">{item.wins}W</span> / <span className="rc-wl-l">{item.losses}L</span>
                         </div>

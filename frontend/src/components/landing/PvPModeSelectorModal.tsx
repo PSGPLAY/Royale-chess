@@ -1,5 +1,5 @@
 import type { FC } from 'react'
-import { Crown, Swords, X } from 'lucide-react'
+import { Crown, Swords, Shield, Check, X } from 'lucide-react'
 import { navigationStore } from '../../state/appNavigationStore'
 
 interface PvPModeSelectorModalProps {
@@ -48,9 +48,9 @@ export const PvPModeSelectorModal: FC<PvPModeSelectorModalProps> = ({ isOpen, on
               Start with <strong>only your King and 4 coins</strong>. Buy pieces, plan your moves, and checkmate your opponent.
             </p>
             <div className="option-features">
-              <span>✓ 4 Starting Coins</span>
-              <span>✓ Deployable Units</span>
-              <span>✓ Gold Cauldrons</span>
+              <span style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}><Check size={13} /> 4 Starting Coins</span>
+              <span style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}><Check size={13} /> Deployable Units</span>
+              <span style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}><Check size={13} /> Gold Cauldrons</span>
             </div>
             <button className="btn-play-variant royale-btn">Play Royale PvP</button>
           </div>
@@ -65,16 +65,16 @@ export const PvPModeSelectorModal: FC<PvPModeSelectorModalProps> = ({ isOpen, on
           >
             <div className="option-badge classic-badge">CLASSIC</div>
             <div className="option-icon-wrapper normal-glow">
-              <span className="chess-pawn-emoji">♟️</span>
+              <Shield size={30} />
             </div>
             <h4 className="option-name">Normal Chess</h4>
             <p className="option-summary">
               Pure traditional chess rules with standard 32 pieces on the board.
             </p>
             <div className="option-features">
-              <span>✓ Standard 32 Pieces</span>
-              <span>✓ Official FIDE Rules</span>
-              <span>✓ Pure Strategy</span>
+              <span style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}><Check size={13} /> Standard 32 Pieces</span>
+              <span style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}><Check size={13} /> Official FIDE Rules</span>
+              <span style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}><Check size={13} /> Pure Strategy</span>
             </div>
             <button className="btn-play-variant normal-btn">Play Normal PvP</button>
           </div>

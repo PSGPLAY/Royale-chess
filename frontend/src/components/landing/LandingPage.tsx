@@ -2,19 +2,19 @@ import type { FC } from 'react'
 import { useState, useEffect, useMemo } from 'react'
 import {
   Crown, Swords, Users, ArrowRight, Zap,
-  User, Trophy, Coins, Check, LayoutGrid, Eye,
+  Trophy, Check, LayoutGrid, Eye,
 } from 'lucide-react'
 import { GAME_MODES } from '../../state/gameModeConfig'
 import type { GameModeId } from '../../state/gameModeConfig'
 import { navigationStore } from '../../state/appNavigationStore'
-import { useAuthStore, authStore } from '../../state/authStore'
+import { useAuthStore } from '../../state/authStore'
 import { api } from '../../api/client'
 import type { MatchData, FriendsListResponse } from '../../api/client'
 import { PvPModeSelectorModal } from './PvPModeSelectorModal'
 import { OnlineModeSelectorModal } from '../multiplayer/OnlineModeSelectorModal'
 import { MobileBottomNav } from '../ui/MobileBottomNav'
+import { AppHeader } from '../ui/AppHeader'
 import { audioEngine } from '../../audio/audioEngine'
-import { getGuestDisplayName } from '../../utils/guestSession'
 import { useEquippedThemeId } from '../3d/themes/themeStore'
 import { BUILT_IN_THEMES } from '../3d/themes/registry'
 
@@ -117,81 +117,7 @@ export const LandingPage: FC = () => {
   return (
     <div className="rc-home-screen">
       {/* ═══════════════ 1. TOP NAVIGATION BAR ══════════════════════════ */}
-      <header className="rc-home-header">
-        <div className="rc-home-header-inner">
-          <div className="rc-home-header-left">
-            <div
-              className="rc-home-brand"
-              onClick={() => navigationStore.returnToLanding()}
-            >
-              <div className="rc-home-brand-icon">
-                <Crown size={20} strokeWidth={2.4} />
-              </div>
-              <span className="rc-home-brand-title">Royal Chess</span>
-            </div>
-
-            <nav className="rc-home-nav">
-              <button className="rc-home-nav-link active">Home</button>
-              <button
-                className="rc-home-nav-link"
-                onClick={() => {
-                  audioEngine.playButtonClick()
-                  navigationStore.openSettingsPage()
-                }}
-              >
-                Settings
-              </button>
-            </nav>
-          </div>
-
-          <div className="rc-home-header-right">
-            {isAuthenticated && user ? (
-              <>
-                <div
-                  className="rc-home-coins-pill"
-                  title="Your persistent coins"
-                >
-                  <Coins size={15} className="rc-home-coin-icon" />
-                  <span>{user.persistent_coins.toLocaleString()} Coins</span>
-                </div>
-
-                <button
-                  className="rc-home-user-pill"
-                  onClick={() => navigationStore.openProfilePage('overview', user.username)}
-                  title="View your profile and rankings"
-                >
-                  <span className="rc-home-user-avatar">
-                    {isRenderableAvatar(user.avatar) ? (
-                      <img src={user.avatar} alt={user.nickname || user.username} />
-                    ) : (
-                      (user.nickname || user.username).charAt(0).toUpperCase()
-                    )}
-                  </span>
-                  <span className="rc-home-user-name">{user.nickname || user.username}</span>
-                </button>
-              </>
-            ) : (
-              <>
-                <button
-                  className="rc-home-user-pill"
-                  onClick={() => navigationStore.openProfilePage()}
-                  title="View Guest Session & Rankings"
-                >
-                  <span className="rc-home-guest-dot" />
-                  <span className="rc-home-user-name">{getGuestDisplayName()}</span>
-                </button>
-                <button
-                  className="rc-home-login-btn"
-                  onClick={() => authStore.openAuthModal()}
-                >
-                  <User size={14} />
-                  <span>Log In</span>
-                </button>
-              </>
-            )}
-          </div>
-        </div>
-      </header>
+      <AppHeader activePage="home" />
 
       {/* ═══════════════ 2. MAIN TWO-COLUMN CONTENT ═════════════════════ */}
       <main className="rc-home-main">

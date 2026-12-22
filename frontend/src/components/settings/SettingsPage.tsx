@@ -1,9 +1,9 @@
 import type { FC } from 'react'
 import { useState, useEffect, useRef } from 'react'
 import {
-  Crown, Trophy, Coins, Bell,
+  Crown, Trophy, Bell,
   User, Palette, Volume2, Timer, Shield, Check, CheckCircle2,
-  Upload, ChevronDown, ArrowLeft
+  Upload, ChevronDown
 } from 'lucide-react'
 import { useAuthStore, authStore } from '../../state/authStore'
 import { navigationStore, useNavigationStore } from '../../state/appNavigationStore'
@@ -14,6 +14,7 @@ import { getEquippedThemeId, setEquippedThemeId } from '../3d/themes/themeStore'
 import { BUILT_IN_THEMES } from '../3d/themes/registry'
 import type { ThemeCatalogItem } from '../3d/themes/types'
 import { MobileBottomNav } from '../ui/MobileBottomNav'
+import { AppHeader } from '../ui/AppHeader'
 
 type SettingsTab = 'profile' | 'theme' | 'audio' | 'gameplay' | 'account' | 'notifications'
 
@@ -357,7 +358,6 @@ export const SettingsPage: FC = () => {
     navigationStore.openSettingsPage(tab)
   }
 
-  const coins = user?.persistent_coins ?? 0
   const currentElo = user?.royale_rating || user?.normal_rating || user?.rating_elo || 0
   const nextTier = Math.max(500, Math.ceil((currentElo + 1) / 500) * 500)
   const tierProgress = Math.min(100, Math.round(((currentElo % 500) / 500) * 100))
@@ -370,86 +370,8 @@ export const SettingsPage: FC = () => {
 
   return (
     <div className="rc-settings-screen">
-      {/* ═══════════════ TOP HEADER ═══════════════ */}
-      <header className="rc-home-header">
-        <div className="rc-home-header-inner">
-          <div className="rc-home-header-left">
-            <div
-              className="rc-home-brand"
-              onClick={() => navigationStore.returnToLanding()}
-              title="Return to lobby"
-            >
-              <div className="rc-home-brand-icon">
-                <Crown size={20} strokeWidth={2.4} />
-              </div>
-              <span className="rc-home-brand-title">Royal Chess</span>
-            </div>
-
-            <nav className="rc-home-nav">
-              <button
-                className="rc-home-nav-link"
-                onClick={() => navigationStore.returnToLanding()}
-              >
-                Home
-              </button>
-              <button
-                className="rc-home-nav-link active"
-                onClick={() => navigationStore.openSettingsPage(activeTab)}
-              >
-                Settings
-              </button>
-            </nav>
-          </div>
-
-          <div className="rc-home-header-right">
-            <div className="rc-home-coins-pill" title="Coins">
-              <Coins size={15} className="rc-home-coin-icon" />
-              <span>{coins.toLocaleString()} Coins</span>
-            </div>
-
-            {isAuthenticated && user && (
-              <div className="rc-home-coins-pill" title="Wins">
-                <Trophy size={15} className="rc-home-coin-icon" />
-                <span>{user.wins} Trophies</span>
-              </div>
-            )}
-
-            <button
-              className="rc-settings-lobby-icon-btn"
-              onClick={() => navigationStore.returnToLanding()}
-              title="Return to Lobby"
-              aria-label="Return to Lobby"
-            >
-              <ArrowLeft size={16} />
-            </button>
-
-            {isAuthenticated && user ? (
-              <button
-                className="rc-home-user-pill"
-                onClick={() => navigationStore.openProfilePage('overview')}
-                title="View Profile"
-              >
-                <span className="rc-home-user-avatar">
-                  {user.avatar && (user.avatar.startsWith('data:') || user.avatar.startsWith('/') || user.avatar.startsWith('http')) ? (
-                    <img src={user.avatar} alt="Avatar" />
-                  ) : (
-                    (user.nickname || user.username).charAt(0).toUpperCase()
-                  )}
-                </span>
-                <span className="rc-home-user-name">{user.nickname || user.username}</span>
-              </button>
-            ) : (
-              <button
-                className="rc-home-login-btn"
-                onClick={() => authStore.openAuthModal()}
-              >
-                <User size={14} />
-                <span>Log In</span>
-              </button>
-            )}
-          </div>
-        </div>
-      </header>
+      {/* ═══════════════ SHARED TOP HEADER ═══════════════ */}
+      <AppHeader activePage="settings" />
 
       {/* ═══════════════ SUB-HEADER BAR ═══════════════ */}
       <div className="rc-settings-subbar">
@@ -557,7 +479,7 @@ export const SettingsPage: FC = () => {
               </div>
 
               <div className="rc-arb-rank-row">
-                <div className="rc-arb-rank-icon">♛</div>
+                <div className="rc-arb-rank-icon"><Crown size={18} /></div>
                 <div>
                   <h4 className="rc-arb-rank-name">{rankTierName}</h4>
                   <span className="rc-arb-rank-sub">
@@ -683,7 +605,7 @@ export const SettingsPage: FC = () => {
                     <label className="rc-field-label">SOCIAL LINKS</label>
                     <div className="rc-socials-grid">
                       <div className="rc-social-input-wrap">
-                        <span className="rc-social-prefix">👾</span>
+                        <span className="rc-social-prefix">D</span>
                         <input
                           type="text"
                           value={discordTag}
@@ -693,7 +615,7 @@ export const SettingsPage: FC = () => {
                         />
                       </div>
                       <div className="rc-social-input-wrap">
-                        <span className="rc-social-prefix">📺</span>
+                        <span className="rc-social-prefix">T</span>
                         <input
                           type="text"
                           value={twitchUrl}
@@ -773,7 +695,7 @@ export const SettingsPage: FC = () => {
                   <div className="rc-audio-sliders-list" style={{ marginTop: 14 }}>
                     <div className="rc-slider-row">
                       <div className="rc-slider-label-row">
-                        <span className="rc-sl-label">🔊 Master Volume</span>
+                        <span className="rc-sl-label">Master Volume</span>
                         <span className="rc-sl-val">{masterVol}%</span>
                       </div>
                       <input
@@ -794,7 +716,7 @@ export const SettingsPage: FC = () => {
 
                     <div className="rc-slider-row">
                       <div className="rc-slider-label-row">
-                        <span className="rc-sl-label">⚔️ Move &amp; Capture Sound Effects</span>
+                        <span className="rc-sl-label">Move &amp; Capture Sound Effects</span>
                         <span className="rc-sl-val">{sfxVol}%</span>
                       </div>
                       <input

@@ -1,4 +1,5 @@
-import type { FC } from 'react'
+import type { FC, ReactNode } from 'react'
+import { Crown, Shield, Castle, Compass } from 'lucide-react'
 import type { PieceType } from '../../types/chess'
 import { useGameStore, gameStore } from '../../state/gameStore'
 
@@ -14,11 +15,11 @@ export const PromotionModal: FC = () => {
   const isWhite = turn === 'w'
   const teamColor = isWhite ? '#1d63ea' : '#dc2626'
 
-  const options: { type: PieceType; label: string; icon: string; desc: string }[] = [
-    { type: 'q', label: 'Queen', icon: '👑', desc: 'Sovereign' },
-    { type: 'n', label: 'Knight', icon: '🐴', desc: 'Cavalier' },
-    { type: 'r', label: 'Rook', icon: '🏰', desc: 'Citadel' },
-    { type: 'b', label: 'Bishop', icon: '🔭', desc: 'Navigator' },
+  const options: { type: PieceType; label: string; icon: ReactNode; desc: string }[] = [
+    { type: 'q', label: 'Queen', icon: <Crown size={24} />, desc: 'Sovereign' },
+    { type: 'n', label: 'Knight', icon: <Shield size={24} />, desc: 'Cavalier' },
+    { type: 'r', label: 'Rook', icon: <Castle size={24} />, desc: 'Citadel' },
+    { type: 'b', label: 'Bishop', icon: <Compass size={24} />, desc: 'Navigator' },
   ]
 
   return (

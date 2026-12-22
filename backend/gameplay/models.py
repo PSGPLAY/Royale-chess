@@ -69,6 +69,8 @@ class Match(models.Model):
     white_shop_slots = models.JSONField(default=default_shop_slots)
     black_shop_slots = models.JSONField(default=default_shop_slots)
     
+    stats_finalized = models.BooleanField(default=False)
+
     # Resolution
     winner = models.CharField(max_length=10, blank=True, null=True) # 'w', 'b', or 'draw'
     end_reason = models.CharField(max_length=60, blank=True, null=True)

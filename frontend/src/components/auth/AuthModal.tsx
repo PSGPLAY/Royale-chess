@@ -109,7 +109,7 @@ export const AuthModal: FC = () => {
 
           {tab === 'register' && (
             <div className="auth-input-group">
-              <label className="auth-label">Email Address (Optional)</label>
+              <label className="auth-label">Email Address</label>
               <div className="auth-input-wrapper">
                 <Mail size={16} className="input-icon" />
                 <input

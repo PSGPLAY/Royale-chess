@@ -307,8 +307,8 @@ class ApiClient {
     })
   }
 
-  async getLeaderboard(limit = 20): Promise<UserProfileData[]> {
-    return this.request<UserProfileData[]>(`/api/auth/leaderboard/?limit=${limit}`)
+  async getLeaderboard(limit = 20, mode: 'normal' | 'royale' = 'normal'): Promise<UserProfileData[]> {
+    return this.request<UserProfileData[]>(`/api/auth/leaderboard/?limit=${limit}&mode=${mode}&mode=${mode}`)
   }
 
   async getMatchHistory(): Promise<MatchData[]> {

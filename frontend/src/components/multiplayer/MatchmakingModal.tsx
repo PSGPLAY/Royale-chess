@@ -22,14 +22,14 @@ export const MatchmakingModal: FC = () => {
   const isRoyale = searchMode.includes('royale')
 
   const MODE_TITLES: Record<string, string> = {
-    ranked_royale: '👑 Royale Strategy (Ranked)',
-    royale: '👑 Royale Strategy (Ranked)',
-    unranked_royale: '⚔️ Royale Casual (Unranked)',
-    ranked_normal: '♟️ Classic Chess (Ranked)',
-    normal: '♟️ Classic Chess (Casual)',
-    unranked_normal: '☕ Classic Casual (Unranked)',
+    ranked_royale: 'Royale Strategy (Ranked)',
+    royale: 'Royale Strategy (Ranked)',
+    unranked_royale: 'Royale Casual (Unranked)',
+    ranked_normal: 'Classic Chess (Ranked)',
+    normal: 'Classic Chess (Casual)',
+    unranked_normal: 'Classic Casual (Unranked)',
   }
-  const modeLabel = MODE_TITLES[searchMode] || (isRoyale ? '👑 Royale Strategy' : '♟️ Normal Chess')
+  const modeLabel = MODE_TITLES[searchMode] || (isRoyale ? 'Royale Strategy' : 'Normal Chess')
 
   return (
     <div className="matchmaking-overlay">

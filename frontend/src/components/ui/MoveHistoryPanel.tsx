@@ -106,7 +106,7 @@ export const MoveHistoryPanel: FC = () => {
                       )}
                       {entry.action === 'reroll' && (
                         <span className="entry-reroll-tag">
-                          <RotateCw size={11} /> -1 🪙
+                          <RotateCw size={11} /> -1 coin
                         </span>
                       )}
                     </div>

@@ -1,5 +1,5 @@
 import type { FC } from 'react'
-import { Trophy, Coins, Swords } from 'lucide-react'
+import { Trophy, Coins, Swords, Crown, Shield } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { useGameStore } from '../../state/gameStore'
 import { multiplayerStore, useMultiplayerStore } from '../../state/multiplayerStore'
@@ -88,7 +88,7 @@ export const PlayerBanners: FC = () => {
       <div className={`player-banner opponent-banner ${opponentColor === 'w' ? 'banner-blue' : 'banner-red'} ${isOpponentTurn ? 'active-turn' : ''}`}>
         <div className="banner-avatar-wrap">
           <div className="banner-avatar">
-            <span className="avatar-flag">{opponentColor === 'w' ? '👑' : '🏴‍☠️'}</span>
+            <span className="avatar-flag">{opponentColor === 'w' ? <Crown size={15} /> : <Shield size={15} />}</span>
           </div>
           {isOpponentTurn && <div className="turn-pulse-dot" title="Active Turn" />}
         </div>
@@ -140,7 +140,7 @@ export const PlayerBanners: FC = () => {
       <div className={`player-banner player-banner-bottom ${myColor === 'w' ? 'banner-blue' : 'banner-red'} ${isMyTurn ? 'active-turn' : ''}`}>
         <div className="banner-avatar-wrap">
           <div className="banner-avatar">
-            <span className="avatar-flag">{myColor === 'w' ? '👑' : '🏴‍☠️'}</span>
+            <span className="avatar-flag">{myColor === 'w' ? <Crown size={15} /> : <Shield size={15} />}</span>
           </div>
           {isMyTurn && <div className="turn-pulse-dot" title="Active Turn" />}
         </div>

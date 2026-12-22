@@ -2975,7 +2975,7 @@
   margin: 0;
   font-size: 18px;
   font-weight: 800;
-  color: #f3e6c8;
+  color: #000;
 }
 
 .auth-subtitle {
@@ -3067,7 +3067,7 @@
   display: flex;
   align-items: center;
   gap: 8px;
-  background: rgba(0, 0, 0, 0.4);
+  background: #fff;
   border: 1.5px solid #5a3822;
   border-radius: 8px;
   padding: 0 10px;
@@ -3078,8 +3078,22 @@
   border-color: #f59e0b;
 }
 
-.input-icon {
-  color: #8a7060;
+/* Fix Chrome autofill background */
+.auth-input:-webkit-autofill,
+.auth-input:-webkit-autofill:hover,
+.auth-input:-webkit-autofill:focus,
+.auth-input:-webkit-autofill:active {
+  -webkit-box-shadow: 0 0 0 1000px #FFF4DC inset !important;
+  -box-shadow: 0 0 0 1000px #FFF4DC inset !important;
+  -webkit-text-fill-color: #3D2417 !important;
+  caret-color: #3D2417;
+  transition: background-color 9999s ease-in-out 0s;
+}
+
+/* Firefox autofill */
+.auth-input:autofill {
+  background: #FFF4DC !important;
+  color: #3D2417 !important;
 }
 
 .auth-input {
@@ -3087,9 +3101,18 @@
   background: transparent;
   border: none;
   outline: none;
-  color: #fff;
+  color: #3d2417;
   font-size: 13px;
   padding: 10px 0;
+}
+
+.auth-input::placeholder {
+  color: #a38b73;
+  opacity: 1;
+}
+
+.input-icon {
+  color: #8a7060;
 }
 
 .auth-password-toggle-btn {
@@ -9530,110 +9553,405 @@
 }
 
 /* ── 3. Auth Modal ───────────────────────────────────────────────── */
-.auth-modal-card {
-  background: #fffbeb !important;
-  border: 2px solid #f59e0b !important;
-  border-radius: 22px !important;
-  box-shadow: 0 24px 60px rgba(15, 23, 42, 0.25) !important;
-  color: #0f172a !important;
+.auth-modal-overlay {
+  background: rgba(30, 58, 95, 0.56) !important;
+  backdrop-filter: blur(8px) !important;
 }
 
+.auth-modal-card {
+  width: 420px !important;
+  max-width: 94vw !important;
+  background: #fffdf4 !important;
+  border: 2px solid #f5d27a !important;
+  border-radius: 24px !important;
+  padding: 32px 28px 28px !important;
+  box-shadow: 0 24px 64px rgba(15, 23, 42, 0.28), 0 0 0 1px rgba(245, 158, 11, 0.08) !important;
+  color: #0f172a !important;
+  gap: 18px !important;
+}
+
+.auth-header {
+  gap: 8px !important;
+}
+
+.auth-badge-icon {
+  width: 48px !important;
+  height: 48px !important;
+  border-radius: 50% !important;
+  background: #fef0c7 !important;
+  border: 1.5px solid #f5b942 !important;
+  color: #b45309 !important;
+  margin-bottom: 4px;
+}
+
+.auth-title,
 .auth-modal-header h2,
 .auth-modal-title {
   color: #0f172a !important;
+  font-size: 22px !important;
+  font-weight: 900 !important;
+  letter-spacing: -0.02em;
 }
 
-.auth-modal-subtitle,
-.auth-field label {
+.auth-subtitle,
+.auth-modal-subtitle {
+  color: #64748b !important;
+  font-size: 13px !important;
+  line-height: 1.45 !important;
+  max-width: 280px !important;
+}
+
+.auth-close-btn {
+  top: -8px !important;
+  right: -6px !important;
+  width: 32px;
+  height: 32px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: transparent !important;
   color: #475569 !important;
+  border-radius: 999px !important;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.auth-close-btn:hover {
+  background: rgba(15, 23, 42, 0.06) !important;
+  color: #0f172a !important;
 }
 
 .auth-tabs {
-  background: #f1f5f9 !important;
-  border: 1px solid #cbd5e1 !important;
+  background: #f5f2e6 !important;
+  border: 1px solid #e6dfca !important;
   border-radius: 12px !important;
+  padding: 4px !important;
+  gap: 4px !important;
 }
 
 .auth-tab-btn {
-  color: #475569 !important;
+  color: #334155 !important;
+  font-size: 13px !important;
+  font-weight: 700 !important;
+  padding: 9px 12px !important;
+  border-radius: 9px !important;
 }
 
 .auth-tab-btn.active {
   background: #1d4ed8 !important;
   color: #ffffff !important;
+  box-shadow: 0 3px 10px rgba(29, 78, 216, 0.28) !important;
+}
+
+.auth-error-banner {
+  background: #fef2f2 !important;
+  border: 1px solid #fecaca !important;
+  color: #b91c1c !important;
+  border-radius: 10px !important;
+  font-weight: 600;
+}
+
+.auth-form {
+  gap: 14px !important;
+}
+
+.auth-input-group {
+  gap: 6px !important;
+}
+
+.auth-label,
+.auth-field label {
+  color: #854d0e !important;
+  font-size: 12px !important;
+  font-weight: 700 !important;
+}
+
+.auth-input-wrapper {
+  background: #ffffff !important;
+  border: 1.5px solid #9c7a4c !important;
+  border-radius: 10px !important;
+  padding: 0 12px !important;
+  gap: 10px !important;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.auth-input-wrapper:focus-within {
+  border-color: #1d4ed8 !important;
+  box-shadow: 0 0 0 3px rgba(29, 78, 216, 0.14) !important;
 }
 
 .auth-input {
-  background: #ffffff !important;
-  border: 1.5px solid #cbd5e1 !important;
+  background: transparent !important;
+  border: none !important;
   color: #0f172a !important;
-  border-radius: 10px !important;
+  font-size: 14px !important;
+  padding: 11px 0 !important;
+  border-radius: 0 !important;
 }
 
 .auth-input:focus {
-  border-color: #1d4ed8 !important;
+  border: none !important;
+  box-shadow: none !important;
 }
 
-.auth-submit-btn {
-  background: linear-gradient(180deg, #fcd34d 0%, #f59e0b 100%) !important;
-  border: 1px solid #d97706 !important;
+.auth-input::placeholder {
+  color: #94a3b8 !important;
+}
+
+.auth-input-wrapper .input-icon {
+  color: #9c7a4c !important;
+  flex-shrink: 0;
+}
+
+.auth-password-toggle-btn {
+  color: #64748b !important;
+}
+
+.auth-password-toggle-btn:hover {
   color: #0f172a !important;
-  font-weight: 800 !important;
-  border-radius: 10px !important;
+  background: rgba(15, 23, 42, 0.06) !important;
 }
 
-.auth-close-btn {
-  background: #f1f5f9 !important;
-  color: #475569 !important;
+.btn-auth-submit,
+.auth-submit-btn {
+  background: linear-gradient(180deg, #f59e0b 0%, #d97706 100%) !important;
+  border: 1px solid #c26a04 !important;
+  color: #ffffff !important;
+  font-size: 14px !important;
+  font-weight: 800 !important;
+  padding: 12px 16px !important;
+  border-radius: 10px !important;
+  box-shadow: 0 4px 12px rgba(217, 119, 6, 0.3) !important;
+  margin-top: 6px !important;
+  transition: transform 0.12s ease, filter 0.15s ease, box-shadow 0.15s ease;
+}
+
+.btn-auth-submit:hover:not(:disabled),
+.auth-submit-btn:hover:not(:disabled) {
+  filter: brightness(1.04);
+  transform: translateY(-1px);
+  box-shadow: 0 6px 16px rgba(217, 119, 6, 0.38) !important;
 }
 
 /* ── 4. In-Game Modals (Game Over & Promotion) ───────────────────── */
+.game-over-overlay {
+  background: rgba(15, 23, 42, 0.56) !important;
+  backdrop-filter: blur(8px) !important;
+}
+
 .game-over-card,
 .promotion-card {
-  background: #fffbeb !important;
-  border: 2px solid #f59e0b !important;
-  border-radius: 22px !important;
-  box-shadow: 0 24px 60px rgba(15, 23, 42, 0.28) !important;
+  background: #fffdf4 !important;
+  border: 2px solid #f5d27a !important;
+  border-radius: 24px !important;
+  padding: 32px 26px 26px !important;
+  max-width: 440px !important;
+  box-shadow: 0 24px 64px rgba(15, 23, 42, 0.3) !important;
   color: #0f172a !important;
+  gap: 16px !important;
+}
+
+.game-over-card.blue-win,
+.game-over-card.red-win,
+.game-over-card.draw-win {
+  border-color: #f5d27a !important;
+  box-shadow: 0 24px 64px rgba(15, 23, 42, 0.3) !important;
+}
+
+.game-over-card .card-glow {
+  display: none !important;
+}
+
+.game-over-card .trophy-wrapper {
+  position: relative;
+  width: 82px !important;
+  height: 82px !important;
+  border-radius: 50% !important;
+  background: #fef0b8 !important;
+  border: 2px solid #f5c142 !important;
+  box-shadow: 0 6px 18px rgba(245, 158, 11, 0.22);
+  margin-bottom: 2px;
+}
+
+.game-over-card.red-win .trophy-wrapper {
+  background: #fee2e2 !important;
+  border-color: #f87171 !important;
+  box-shadow: 0 6px 18px rgba(239, 68, 68, 0.2);
+}
+
+.game-over-card .victory-icon.blue,
+.game-over-card .victory-icon.draw {
+  color: #78350f !important;
+  filter: none !important;
+}
+
+.game-over-card .victory-icon.red {
+  color: #b91c1c !important;
+  filter: none !important;
+}
+
+.trophy-star-badge {
+  position: absolute;
+  top: -2px;
+  right: -2px;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: #1d4ed8;
+  color: #ffffff;
+  border: 2.5px solid #fffdf4;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 3px 8px rgba(29, 78, 216, 0.35);
+}
+
+.game-over-card.red-win .trophy-star-badge {
+  background: #dc2626;
+  box-shadow: 0 3px 8px rgba(220, 38, 38, 0.35);
+}
+
+.game-over-card .announcement-block {
+  gap: 8px !important;
 }
 
 .winner-headline,
 .promotion-title {
   color: #0f172a !important;
+  font-size: 23px !important;
   font-weight: 900 !important;
+  letter-spacing: -0.01em !important;
+  text-shadow: none !important;
 }
 
 .victory-subtitle,
 .promotion-subtitle {
-  color: #475569 !important;
+  color: #64748b !important;
+  font-size: 11px !important;
+  font-weight: 800 !important;
+  letter-spacing: 1.4px !important;
 }
 
 .win-reason-badge {
-  background: #eff6ff !important;
+  display: inline-flex !important;
+  align-items: center;
+  gap: 6px;
+  background: #e0edff !important;
   border: 1px solid #bfdbfe !important;
-  color: #1d4ed8 !important;
+  color: #1e40af !important;
+  border-radius: 999px !important;
+  padding: 5px 14px !important;
+  font-size: 12.5px !important;
+  font-weight: 700 !important;
+}
+
+.game-over-trophy-card {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  background: #fff5cc;
+  border: 1.5px solid #f5cf6b;
+  border-radius: 14px;
+  padding: 12px 14px;
+  text-align: left;
+}
+
+.gotc-left {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+.gotc-icon {
+  width: 38px;
+  height: 38px;
+  border-radius: 10px;
+  background: #f5c142;
+  color: #451a03;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.gotc-info {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.gotc-title {
+  font-size: 16px;
+  font-weight: 900;
+  color: #0f172a;
+  line-height: 1.15;
+}
+
+.gotc-sub {
+  font-size: 11.5px;
+  font-weight: 600;
+  color: #64748b;
+}
+
+.gotc-pill {
+  background: #ffffff;
+  border: 1px solid #e7c974;
+  color: #78350f;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.6px;
+  padding: 5px 10px;
+  border-radius: 999px;
+  white-space: nowrap;
+}
+
+.game-over-card .match-stats-row {
+  gap: 12px !important;
 }
 
 .game-over-card .stat-box {
   background: #ffffff !important;
   border: 1.5px solid #e2e8f0 !important;
-  border-radius: 12px !important;
+  border-radius: 14px !important;
+  padding: 12px 10px !important;
+  gap: 4px !important;
 }
 
 .game-over-card .stat-label {
   color: #64748b !important;
+  font-size: 10.5px !important;
+  font-weight: 800 !important;
+  letter-spacing: 0.6px;
 }
 
 .game-over-card .stat-value {
   color: #0f172a !important;
+  font-size: 16px !important;
+  font-weight: 900 !important;
+}
+
+.game-over-card .modal-actions-container {
+  gap: 10px !important;
+  margin-top: 4px !important;
 }
 
 .btn-primary-newgame {
-  background: linear-gradient(180deg, #fcd34d 0%, #f59e0b 100%) !important;
-  border: 1px solid #d97706 !important;
+  background: linear-gradient(180deg, #fcd34d 0%, #f5b91e 100%) !important;
+  border: 1px solid #e2a20e !important;
   color: #0f172a !important;
   font-weight: 800 !important;
+  font-size: 14px !important;
+  padding: 13px 16px !important;
   border-radius: 12px !important;
+  box-shadow: 0 4px 12px rgba(245, 185, 30, 0.3) !important;
+}
+
+.btn-primary-newgame:hover {
+  transform: translateY(-1px) !important;
+  box-shadow: 0 6px 16px rgba(245, 185, 30, 0.42) !important;
 }
 
 .btn-secondary-menu,
@@ -9642,11 +9960,14 @@
   border: 1.5px solid #cbd5e1 !important;
   color: #0f172a !important;
   font-weight: 700 !important;
+  font-size: 13px !important;
+  padding: 11px 12px !important;
   border-radius: 12px !important;
 }
 
 .btn-secondary-menu:hover,
 .btn-secondary-review:hover {
+  background: #f8fafc !important;
   border-color: #1d4ed8 !important;
   color: #1d4ed8 !important;
 }
@@ -11780,7 +12101,7 @@
 
 .rc-tr-track {
   display: grid;
-  grid-template-columns: repeat(10, minmax(108px, 1fr));
+  grid-template-columns: repeat(11, minmax(108px, 1fr));
   gap: 8px;
   min-width: 1080px;
 }
@@ -12039,4 +12360,29 @@
     max-width: 300px !important;
     padding: 5px 10px !important;
   }
+}
+
+.rc-tr-progress {
+  display: grid;
+  gap: 6px;
+  margin: 16px 0;
+}
+.rc-tr-progress progress {
+  width: 100%;
+  height: 10px;
+  accent-color: #d9ad55;
+}
+.rc-tr-celebration {
+  padding: 12px;
+  color: #ffe3a0;
+  background: #49351c;
+  border-radius: 8px;
+  animation: trophy-appear .5s ease-out;
+}
+@keyframes trophy-appear {
+  from { opacity: 0; transform: translateY(-8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .rc-tr-celebration { animation: none; }
 }
