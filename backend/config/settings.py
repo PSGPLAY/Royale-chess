@@ -347,6 +347,9 @@ CORS_ALLOWED_ORIGINS = [
     "http://localhost:5173",
     "http://127.0.0.1:5173",
     "https://royale-chess.vercel.app",
+    # Origins used by the bundled Capacitor WebView.
+    "https://localhost",
+    "capacitor://localhost",
 ]
 
 # Additional origins can be supplied through CORS_EXTRA_ORIGINS.

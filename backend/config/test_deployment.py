@@ -19,6 +19,18 @@ class HealthCheckTests(TestCase):
 
 @override_settings(CORS_ALLOW_ALL_ORIGINS=False)
 class ProductionCorsTests(TestCase):
+    def test_capacitor_login_preflight(self):
+        for origin in ('https://localhost', 'capacitor://localhost'):
+            with self.subTest(origin=origin):
+                response = self.client.options(
+                    '/api/auth/login/',
+                    HTTP_ORIGIN=origin,
+                    HTTP_ACCESS_CONTROL_REQUEST_METHOD='POST',
+                    HTTP_ACCESS_CONTROL_REQUEST_HEADERS='content-type',
+                    HTTP_X_FORWARDED_PROTO='https',
+                )
+                self.assertEqual(response['Access-Control-Allow-Origin'], origin)
+
     def test_vercel_registration_preflight(self):
         response = self.client.options(
             '/api/auth/register/',
