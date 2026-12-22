@@ -1,3 +1,4 @@
+import { DEFAULT_ROYAL_CONFIG } from '../royal/royalEconomyConfig'
 import { Chess } from 'chess.js'
 import type { Square, Move } from 'chess.js'
 import type { PieceColor, PieceType, SquareName, PlacedChessPiece } from '../types/chess'
@@ -381,11 +382,11 @@ export class ChessEngine {
     color: PieceColor,
     occupiedSquares: Set<SquareName>
   ): boolean {
-    const COSTS: Record<PieceType, number> = { p: 1, n: 2, b: 2, r: 3, q: 4, k: 0 }
     const files = ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h']
 
     for (const type of shopSlots) {
-      if (wallet < COSTS[type]) continue
+      const item = DEFAULT_ROYAL_CONFIG.shopItems.find((entry) => entry.type === type)
+      if (!item || wallet < item.cost) continue
 
       const ranks: string[] =
         type === 'p'

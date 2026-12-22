@@ -254,9 +254,10 @@ class RoyalChessBackendTests(TestCase):
         self.assertTrue(board.is_check(), "White king should be in check")
         self.assertTrue(board.is_checkmate(), "python-chess should report checkmate")
 
-        # _has_any_legal_spawn: White has rook (cost 3) in shop with 4 coins
+        # White has a rook (cost 5) in the shop with 5 coins.
         # A rook placed on h2 would block the queen's check along h-file
-        can_spawn = _has_any_legal_spawn(board, 'w', ['r'], 4)
+        self.assertFalse(_has_any_legal_spawn(board, 'w', ['r'], 4))
+        can_spawn = _has_any_legal_spawn(board, 'w', ['r'], 5)
         self.assertTrue(can_spawn, "White should be able to spawn a rook on h2 to block the check")
 
         # Now simulate match in Royale mode
@@ -264,7 +265,7 @@ class RoyalChessBackendTests(TestCase):
             mode='royale',
             fen=fen,
             turn='w',
-            white_coins=4,
+            white_coins=5,
             white_shop_slots=['r', 'n', 'b'],
             black_coins=4,
             black_shop_slots=['p', 'p', 'p'],

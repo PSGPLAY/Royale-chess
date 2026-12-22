@@ -148,7 +148,7 @@ def execute_server_move(
 ) -> Tuple[bool, str, Dict[str, Any]]:
     """
     Validates and executes a standard or promotion piece move on the server.
-    Awards +1 coin for a non-capture, or half the captured piece's price rounded up.
+    Awards +1 coin for a non-capture, or the captured piece's configured bounty.
     """
     clock_now = timezone.now()
     if not check_match_clock(match, clock_now):
