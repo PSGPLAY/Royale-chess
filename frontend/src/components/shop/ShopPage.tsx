@@ -4,14 +4,12 @@ import { Star, Coins, Search, Check, Crown, Sparkles, SlidersHorizontal, ArrowUp
 import { AppHeader } from '../ui/AppHeader'
 import { MobileBottomNav } from '../ui/MobileBottomNav'
 import { BUILT_IN_THEMES } from '../3d/themes/registry'
-import { setEquippedThemeId, useEquippedThemeId } from '../3d/themes/themeStore'
 import type { ThemeCatalogItem } from '../3d/themes/types'
 import { api } from '../../api/client'
 import { authStore, useAuthStore } from '../../state/authStore'
 import { audioEngine } from '../../audio/audioEngine'
 import { swrFetch, writeCached } from '../../utils/persistentCache'
 import { networkStore } from '../../state/networkStore'
-import { offlineQueueStore } from '../../state/offlineQueueStore'
 
 type ShopCategory =
   | 'featured'
@@ -64,7 +62,6 @@ function capitalize(str: string): string {
 
 export const ShopPage: FC = () => {
   const { user, isAuthenticated } = useAuthStore()
-  const equippedThemeId = useEquippedThemeId()
 
   const [catalog, setCatalog] = useState<ThemeCatalogItem[]>([])
   const [activeCategory, setActiveCategory] = useState<ShopCategory>('featured')
@@ -143,40 +140,8 @@ export const ShopPage: FC = () => {
 
   const handleAction = async (item: ShopItem) => {
     audioEngine.playButtonClick()
-    if (item.id === equippedThemeId) return
-
-    if (item.owned) {
-      // Safe optimistic equip with rollback on server error + offline queue fallback
-      const previousThemeId = equippedThemeId
-      setBusyId(item.id)
-      setEquippedThemeId(item.id)
-      if (isAuthenticated && user) {
-        authStore.updateUser({ ...user, equipped_theme_id: item.id })
-      }
-      try {
-        if (isAuthenticated && user) {
-          if (!networkStore.getState().isOnline) {
-            offlineQueueStore.enqueue('profile_update', { equipped_theme_id: item.id })
-            showToast(`${item.name} equipped (will sync online)`)
-          } else {
-            const updated = await api.updateProfile({ equipped_theme_id: item.id })
-            authStore.updateUser(updated)
-            showToast(`${item.name} equipped`)
-          }
-        } else {
-          showToast(`${item.name} equipped`)
-        }
-      } catch {
-        setEquippedThemeId(previousThemeId)
-        if (isAuthenticated && user) {
-          authStore.updateUser({ ...user, equipped_theme_id: previousThemeId })
-        }
-        showToast('Could not equip theme. Reverted.')
-      } finally {
-        setBusyId(null)
-      }
-      return
-    }
+    // Players can only purchase themes in the Shop; equipping happens in Settings → Theme.
+    if (item.owned) return
 
     // Purchases are strictly server-authoritative: never queue offline or deduct optimistically
     if (!networkStore.getState().isOnline) {
@@ -221,7 +186,6 @@ export const ShopPage: FC = () => {
   }
 
   const renderCard = (item: ShopItem) => {
-    const isEquipped = equippedThemeId === item.id
     const isBusy = busyId === item.id
 
     return (
@@ -257,25 +221,18 @@ export const ShopPage: FC = () => {
 
           <button
             type="button"
-            disabled={isEquipped || isBusy}
+            disabled={item.owned || isBusy}
             className={`rc-shop-action-btn ${
-              isEquipped
+              item.owned
                 ? 'is-equipped'
-                : item.owned
-                  ? 'is-owned'
-                  : 'is-buy'
+                : 'is-buy'
             }`}
             onClick={() => handleAction(item)}
           >
-            {isEquipped ? (
+            {item.owned ? (
               <>
                 <Check size={14} />
-                <span>Equipped</span>
-              </>
-            ) : item.owned ? (
-              <>
-                <Check size={14} />
-                <span>{isBusy ? 'Equipping...' : 'Owned • Equip'}</span>
+                <span>Owned</span>
               </>
             ) : (
               <>

@@ -669,10 +669,34 @@ export const SettingsPage: FC = () => {
             {/* ════ TAB 2: THEME & BOARD ════ */}
             <div className={`rc-settings-tab-pane ${activeTab === 'theme' ? 'is-active-tab' : ''}`}>
                 <div className="rc-pane-card">
-                  <h3 className="rc-pane-title">Theme &amp; Board Appearance</h3>
-                  <p className="rc-pane-sub">
-                    Choose your 3D board &amp; piece theme and UI accent.
-                  </p>
+                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap' }}>
+                    <div>
+                      <h3 className="rc-pane-title">Theme &amp; Board Appearance</h3>
+                      <p className="rc-pane-sub">
+                        Choose your 3D board &amp; piece theme and UI accent.
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        audioEngine.playButtonClick()
+                        navigationStore.openShopPage()
+                      }}
+                      style={{
+                        background: '#1d4ed8',
+                        color: '#ffffff',
+                        border: 'none',
+                        borderRadius: 10,
+                        padding: '8px 16px',
+                        fontSize: 13,
+                        fontWeight: 800,
+                        cursor: 'pointer',
+                        whiteSpace: 'nowrap',
+                      }}
+                    >
+                      Find More
+                    </button>
+                  </div>
 
                   <span className="rc-avi-section-lbl" style={{ marginTop: 14 }}>THEMES</span>
                   <div className="rc-board-themes-grid">

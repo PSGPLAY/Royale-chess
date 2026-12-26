@@ -83,7 +83,13 @@ export const GameHUD: FC = () => {
                 >
                   <span>+</span>
                 </div>
-                <div className="card-illustration">{card.icon}</div>
+                <div
+                  className="card-illustration"
+                  style={{ color: activeColor === 'w' ? '#1d4ed8' : '#b91c1c' }}
+                  aria-hidden="true"
+                >
+                  {card.icon}
+                </div>
                 <div className="card-footer">
                   <Coins size={12} className="card-coin-icon" />
                   <span className="card-cost">{card.cost}</span>

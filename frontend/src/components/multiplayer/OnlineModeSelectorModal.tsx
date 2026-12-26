@@ -1,5 +1,5 @@
 import type { FC } from 'react'
-import { Globe, X, Trophy, Crown, Swords, Shield, Check } from 'lucide-react'
+import { Globe, X, Trophy, Crown, Swords, Shield, Check, EyeOff, HelpCircle } from 'lucide-react'
 import { multiplayerStore } from '../../state/multiplayerStore'
 import { useAuthStore } from '../../state/authStore'
 import { audioEngine } from '../../audio/audioEngine'
@@ -17,6 +17,7 @@ interface OnlineModeOption {
   badgeType: 'ranked' | 'casual'
   description: string
   features: string[]
+  comingSoon?: boolean
 }
 
 const ONLINE_MODES: OnlineModeOption[] = [
@@ -56,11 +57,33 @@ const ONLINE_MODES: OnlineModeOption[] = [
     description: 'Traditional 32-piece chess battle with no rating stakes. Relaxed, pure, classic board game.',
     features: ['No Rating Risk', 'Standard 32 Pieces', 'Relaxed Match'],
   },
+  {
+    id: 'secret_queen',
+    title: 'Secret Queen',
+    variant: 'Unranked Online Only',
+    badge: 'COMING SOON',
+    badgeType: 'casual',
+    description: 'Select any one piece to secretly act as your Queen, hidden from your opponent.',
+    features: ['No Rating Risk', 'Hidden Queen Role', 'Online Only'],
+    comingSoon: true,
+  },
+  {
+    id: 'blind_mode',
+    title: 'Blind Mode',
+    variant: 'Unranked Online Only',
+    badge: 'COMING SOON',
+    badgeType: 'casual',
+    description: 'Place your first-row pieces hidden from view; enemy pieces reveal only when nearby.',
+    features: ['No Rating Risk', 'Fog of War Vision', 'Online Only'],
+    comingSoon: true,
+  },
 ]
 
 function ModeIcon({ id }: { id: string }) {
   if (id === 'ranked_royale') return <Crown size={18} />
   if (id === 'unranked_royale') return <Swords size={18} />
+  if (id === 'secret_queen') return <HelpCircle size={18} />
+  if (id === 'blind_mode') return <EyeOff size={18} />
   return <Shield size={18} />
 }
 
@@ -107,7 +130,10 @@ export const OnlineModeSelectorModal: FC<OnlineModeSelectorModalProps> = ({ isOp
               <div
                 key={mode.id}
                 className={`online-option-card ${isRanked ? 'ranked-card' : 'casual-card'}`}
-                onClick={() => handleSelectMode(mode.id)}
+                onClick={() => {
+                  if (!mode.comingSoon) handleSelectMode(mode.id)
+                }}
+                style={mode.comingSoon ? { opacity: 0.78, cursor: 'not-allowed' } : undefined}
               >
                 <div className="card-header-row">
                   <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
@@ -159,8 +185,12 @@ export const OnlineModeSelectorModal: FC<OnlineModeSelectorModalProps> = ({ isOp
                   ))}
                 </div>
 
-                <button className={`btn-launch-search ${isRanked ? 'btn-ranked-search' : 'btn-casual-search'}`}>
-                  <span>Find {mode.title} Match</span>
+                <button
+                  className={`btn-launch-search ${isRanked ? 'btn-ranked-search' : 'btn-casual-search'}`}
+                  disabled={mode.comingSoon}
+                  style={mode.comingSoon ? { opacity: 0.65, cursor: 'not-allowed' } : undefined}
+                >
+                  <span>{mode.comingSoon ? 'Coming Soon' : `Find ${mode.title} Match`}</span>
                 </button>
               </div>
             )

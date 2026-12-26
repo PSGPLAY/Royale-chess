@@ -12,6 +12,7 @@ import { api } from '../../api/client'
 import type { MatchData, FriendsListResponse } from '../../api/client'
 import { PvPModeSelectorModal } from './PvPModeSelectorModal'
 import { OnlineModeSelectorModal } from '../multiplayer/OnlineModeSelectorModal'
+import { multiplayerStore } from '../../state/multiplayerStore'
 import { MobileBottomNav } from '../ui/MobileBottomNav'
 import { AppHeader } from '../ui/AppHeader'
 import { audioEngine } from '../../audio/audioEngine'
@@ -239,6 +240,121 @@ export const LandingPage: FC = () => {
             </div>
           </section>
 
+          {/* Unranked Mode Section (Online Only) */}
+          <section className="rc-home-ranked-section">
+            <h2 className="rc-home-section-heading">Unranked Mode</h2>
+
+            <div className="rc-home-modes-row">
+              {/* Unranked Royale Mode */}
+              <div className="rc-home-mode-card">
+                <div className="rc-home-mode-top">
+                  <div className="rc-home-mode-title-group">
+                    <div className="rc-home-mode-icon-box">
+                      <LayoutGrid size={18} />
+                    </div>
+                    <h3 className="rc-home-mode-title">Royale Mode</h3>
+                  </div>
+                </div>
+
+                <p className="rc-home-mode-desc">
+                  Play Royale Mode with just a king and 4 coins
+                </p>
+
+                <button
+                  className="rc-home-mode-btn-primary"
+                  onClick={() => {
+                    audioEngine.playButtonClick()
+                    multiplayerStore.startMatchmaking('unranked_royale')
+                  }}
+                >
+                  <span>Start Game</span>
+                  <ArrowRight size={15} />
+                </button>
+              </div>
+
+              {/* Unranked Normal Mode */}
+              <div className="rc-home-mode-card">
+                <div className="rc-home-mode-top">
+                  <div className="rc-home-mode-title-group">
+                    <div className="rc-home-mode-icon-box">
+                      <LayoutGrid size={18} />
+                    </div>
+                    <h3 className="rc-home-mode-title">Normal Mode</h3>
+                  </div>
+                </div>
+
+                <p className="rc-home-mode-desc">
+                  Standard 8×8 board, traditional 32 chess pieces, castling, en passant, and promotions.
+                </p>
+
+                <button
+                  className="rc-home-mode-btn-soft"
+                  onClick={() => {
+                    audioEngine.playButtonClick()
+                    multiplayerStore.startMatchmaking('unranked_normal')
+                  }}
+                >
+                  <span>Start Game</span>
+                  <ArrowRight size={15} />
+                </button>
+              </div>
+
+              {/* Secret Queen (Online Only - Coming Soon) */}
+              <div className="rc-home-mode-card">
+                <div className="rc-home-mode-top">
+                  <div className="rc-home-mode-title-group">
+                    <div className="rc-home-mode-icon-box">
+                      <LayoutGrid size={18} />
+                    </div>
+                    <h3 className="rc-home-mode-title">Secret Queen</h3>
+                  </div>
+                  <span className="rc-home-elo-badge">
+                    <span>Coming Soon</span>
+                  </span>
+                </div>
+
+                <p className="rc-home-mode-desc">
+                  Select any one piece to secretly act as your Queen, hidden from your opponent.
+                </p>
+
+                <button
+                  className="rc-home-mode-btn-soft"
+                  disabled
+                  style={{ opacity: 0.6, cursor: 'not-allowed' }}
+                >
+                  <span>Coming Soon</span>
+                </button>
+              </div>
+
+              {/* Blind Mode (Online Only - Coming Soon) */}
+              <div className="rc-home-mode-card">
+                <div className="rc-home-mode-top">
+                  <div className="rc-home-mode-title-group">
+                    <div className="rc-home-mode-icon-box">
+                      <LayoutGrid size={18} />
+                    </div>
+                    <h3 className="rc-home-mode-title">Blind Mode</h3>
+                  </div>
+                  <span className="rc-home-elo-badge">
+                    <span>Coming Soon</span>
+                  </span>
+                </div>
+
+                <p className="rc-home-mode-desc">
+                  Place your first-row pieces hidden from view; enemy pieces reveal only when nearby.
+                </p>
+
+                <button
+                  className="rc-home-mode-btn-soft"
+                  disabled
+                  style={{ opacity: 0.6, cursor: 'not-allowed' }}
+                >
+                  <span>Coming Soon</span>
+                </button>
+              </div>
+            </div>
+          </section>
+
           {/* Recent Matches Card */}
           <section className="rc-home-matches-card">
             <h2 className="rc-home-card-heading">Recent matches</h2>
@@ -380,7 +496,7 @@ export const LandingPage: FC = () => {
                 className="rc-home-customize-link"
                 onClick={() => {
                   audioEngine.playButtonClick()
-                  navigationStore.openShopPage()
+                  navigationStore.openSettingsPage('theme')
                 }}
               >
                 Customize
