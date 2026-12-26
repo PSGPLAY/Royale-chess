@@ -529,23 +529,37 @@ def finalize_match_stats(match) -> None:
             locked = Match.objects.select_for_update().get(pk=match.pk)
             if locked.stats_finalized:
                 match.stats_finalized = True
+                match.white_trophy_delta = locked.white_trophy_delta
+                match.black_trophy_delta = locked.black_trophy_delta
                 return
             locked.stats_finalized = True
-            locked.save(update_fields=['stats_finalized'])
             ranked = locked.mode in ('royale', 'ranked_royale', 'ranked_normal')
             field = 'royale_rating' if locked.is_royale_mode else 'normal_rating'
-            for user_id, role in sorted(
-                [(locked.white_player_id, 'w'), (locked.black_player_id, 'b')],
-                key=lambda pair: pair[0] or 0,
+
+            # Lock both profiles in deterministic order before reading ratings
+            profiles = {}
+            for user_id in sorted(uid for uid in (locked.white_player_id, locked.black_player_id) if uid):
+                profiles[user_id] = PlayerProfile.objects.select_for_update().get(user_id=user_id)
+
+            white_rating = getattr(profiles[locked.white_player_id], field) if locked.white_player_id in profiles else 0
+            black_rating = getattr(profiles[locked.black_player_id], field) if locked.black_player_id in profiles else 0
+
+            white_delta = 0
+            black_delta = 0
+
+            for role, user_id, my_rating, opp_rating in (
+                ('w', locked.white_player_id, white_rating, black_rating),
+                ('b', locked.black_player_id, black_rating, white_rating),
             ):
                 if not user_id:
                     continue
-                prof = PlayerProfile.objects.select_for_update().get(user_id=user_id)
+                prof = profiles[user_id]
                 prof.total_matches += 1
                 if locked.winner == role:
                     prof.wins += 1
                     prof.persistent_coins += 25
-                    delta = 30
+                    # +12 trophies if beating a higher-trophy opponent, +10 if lower or equal
+                    delta = 12 if opp_rating > my_rating else 10
                 elif locked.winner == 'draw':
                     prof.draws += 1
                     prof.persistent_coins += 10
@@ -553,11 +567,26 @@ def finalize_match_stats(match) -> None:
                 else:
                     prof.losses += 1
                     prof.persistent_coins += 5
-                    delta = -25
+                    delta = -10
+
                 if ranked:
-                    setattr(prof, field, max(0, getattr(prof, field) + delta))
-                    prof.rating_elo = getattr(prof, field)
+                    old_val = getattr(prof, field)
+                    new_val = max(0, old_val + delta)
+                    applied_delta = new_val - old_val
+                    setattr(prof, field, new_val)
+                    prof.rating_elo = new_val
+                    if role == 'w':
+                        white_delta = applied_delta
+                    else:
+                        black_delta = applied_delta
                 prof.save()
+
+            locked.white_trophy_delta = white_delta
+            locked.black_trophy_delta = black_delta
+            locked.save(update_fields=['stats_finalized', 'white_trophy_delta', 'black_trophy_delta'])
+
         match.stats_finalized = True
+        match.white_trophy_delta = white_delta
+        match.black_trophy_delta = black_delta
     except Exception:
         logger.exception('Failed to finalize match statistics for match %s', match.id)

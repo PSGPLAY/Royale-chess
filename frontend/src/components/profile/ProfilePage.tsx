@@ -46,16 +46,16 @@ interface TrophyTier {
 
 const TROPHY_ROAD_TIERS: TrophyTier[] = [
   { id: 'unranked', name: 'Unranked', minTrophies: 0, reward: '', image: '' },
-  { id: 'bronze', name: 'Bronze', minTrophies: 200, reward: '', image: '/trophies/Bronze.png' },
-  { id: 'silver', name: 'Silver', minTrophies: 300, reward: '', image: '/trophies/Sliver.png' },
-  { id: 'gold', name: 'Gold', minTrophies: 600, reward: '', image: '/trophies/Gold.png' },
-  { id: 'platinum', name: 'Platinum', minTrophies: 1000, reward: '', image: '/trophies/Platinum.png' },
+  { id: 'bronze', name: 'Bronze', minTrophies: 200, reward: '', image: '/trophies/Bronze.webp' },
+  { id: 'silver', name: 'Silver', minTrophies: 300, reward: '', image: '/trophies/Sliver.webp' },
+  { id: 'gold', name: 'Gold', minTrophies: 600, reward: '', image: '/trophies/Gold.webp' },
+  { id: 'platinum', name: 'Platinum', minTrophies: 1000, reward: '', image: '/trophies/Platinum.webp' },
   { id: 'emerald', name: 'Emerald', minTrophies: 1500, reward: '', image: '' },
-  { id: 'diamond', name: 'Diamond', minTrophies: 2000, reward: '', image: '/trophies/Diamond.png' },
-  { id: 'master', name: 'Master', minTrophies: 2500, reward: '', image: '/trophies/Master.png' },
-  { id: 'grandmaster', name: 'Grandmaster', minTrophies: 3000, reward: '', image: '/trophies/Grand%20Master.png' },
-  { id: 'champion', name: 'Champion', minTrophies: 3500, reward: '', image: '/trophies/Champion.png' },
-  { id: 'legend', name: 'Legend', minTrophies: 4000, reward: '', image: '/trophies/Legend.png' },
+  { id: 'diamond', name: 'Diamond', minTrophies: 2000, reward: '', image: '/trophies/Diamond.webp' },
+  { id: 'master', name: 'Master', minTrophies: 2500, reward: '', image: '/trophies/Master.webp' },
+  { id: 'grandmaster', name: 'Grandmaster', minTrophies: 3000, reward: '', image: '/trophies/Grand%20Master.webp' },
+  { id: 'champion', name: 'Champion', minTrophies: 3500, reward: '', image: '/trophies/Champion.webp' },
+  { id: 'legend', name: 'Legend', minTrophies: 4000, reward: '', image: '/trophies/Legend.webp' },
 ]
 
 function isRenderableAvatar(avatar?: string | null): avatar is string {

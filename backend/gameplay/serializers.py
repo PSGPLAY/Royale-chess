@@ -53,6 +53,8 @@ class MatchSerializer(serializers.ModelSerializer):
             'black_shop_slots',
             'winner',
             'end_reason',
+            'white_trophy_delta',
+            'black_trophy_delta',
             'moves',
             'created_at',
             'updated_at',

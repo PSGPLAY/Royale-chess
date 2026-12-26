@@ -17,6 +17,7 @@ import { AppHeader } from '../ui/AppHeader'
 import { audioEngine } from '../../audio/audioEngine'
 import { useEquippedThemeId } from '../3d/themes/themeStore'
 import { BUILT_IN_THEMES } from '../3d/themes/registry'
+import { swrFetch } from '../../utils/persistentCache'
 
 function isRenderableAvatar(avatar?: string | null): avatar is string {
   return Boolean(
@@ -30,6 +31,7 @@ export const LandingPage: FC = () => {
   const { user, isAuthenticated } = useAuthStore()
 
   const [recentMatches, setRecentMatches] = useState<MatchData[]>([])
+  const [isLoadingHistory, setIsLoadingHistory] = useState(false)
   const [friends, setFriends] = useState<FriendsListResponse['friends']>([])
   const equippedThemeId = useEquippedThemeId()
   const [previewAttempt, setPreviewAttempt] = useState<{ themeId: string; index: number }>({
@@ -46,33 +48,48 @@ export const LandingPage: FC = () => {
   const loadoutPreviewUrl = candidatePreviewUrls[activeIndex] ?? null
 
   useEffect(() => {
-    if (!isAuthenticated) return
+    if (!isAuthenticated || !user) return
     let cancelled = false
+    setIsLoadingHistory(true)
 
-    api.getMatchHistory()
-      .then((data) => {
-        if (!cancelled) {
-          setRecentMatches(data.filter((m) => m.status === 'completed').slice(0, 5))
-        }
-      })
-      .catch(() => {
-        if (!cancelled) setRecentMatches([])
-      })
+    void swrFetch(
+      `match_history_u_${user.id}`,
+      () => api.getMatchHistory(),
+      {
+        ttlMs: 5 * 60 * 1000,
+        onData: (data) => {
+          if (!cancelled) {
+            setRecentMatches(data.filter((m) => m.status === 'completed').slice(0, 5))
+            setIsLoadingHistory(false)
+          }
+        },
+        onError: (_err, hasCache) => {
+          if (!cancelled) {
+            if (!hasCache) setRecentMatches([])
+            setIsLoadingHistory(false)
+          }
+        },
+      }
+    )
 
-    api.getFriends()
-      .then((data) => {
-        if (!cancelled) {
-          setFriends(data.friends.slice(0, 3))
-        }
-      })
-      .catch(() => {
-        if (!cancelled) setFriends([])
-      })
+    void swrFetch(
+      `friends_list_u_${user.id}`,
+      () => api.getFriends(),
+      {
+        ttlMs: 5 * 60 * 1000,
+        onData: (data) => {
+          if (!cancelled) setFriends(data.friends.slice(0, 3))
+        },
+        onError: (_err, hasCache) => {
+          if (!cancelled && !hasCache) setFriends([])
+        },
+      }
+    )
 
     return () => {
       cancelled = true
     }
-  }, [isAuthenticated])
+  }, [isAuthenticated, user?.id])
 
   const handleModeClick = (modeId: GameModeId) => {
     audioEngine.playButtonClick()
@@ -226,7 +243,16 @@ export const LandingPage: FC = () => {
           <section className="rc-home-matches-card">
             <h2 className="rc-home-card-heading">Recent matches</h2>
 
-            {displayMatches.length === 0 ? (
+            {isAuthenticated && isLoadingHistory && displayMatches.length === 0 ? (
+              <div className="rc-home-history-skeleton" role="status" aria-label="Loading recent matches">
+                <span className="rc-history-skeleton-label">Loading recent matches…</span>
+                {Array.from({ length: 3 }, (_, index) => (
+                  <div className="rc-history-skeleton-row" key={index}>
+                    <i /><i /><i /><i />
+                  </div>
+                ))}
+              </div>
+            ) : displayMatches.length === 0 ? (
               <div className="rc-home-empty-matches">
                 <p>
                   {isAuthenticated
@@ -354,7 +380,7 @@ export const LandingPage: FC = () => {
                 className="rc-home-customize-link"
                 onClick={() => {
                   audioEngine.playButtonClick()
-                  navigationStore.openSettingsPage('theme')
+                  navigationStore.openShopPage()
                 }}
               >
                 Customize

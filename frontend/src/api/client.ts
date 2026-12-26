@@ -167,6 +167,8 @@ export interface MatchData {
   black_shop_slots: string[]
   winner: 'w' | 'b' | 'draw' | null
   end_reason: string | null
+  white_trophy_delta?: number
+  black_trophy_delta?: number
   created_at: string
   updated_at: string
   moves: Array<{
@@ -309,6 +311,17 @@ class ApiClient {
 
   async getLeaderboard(limit = 20, mode: 'normal' | 'royale' = 'normal'): Promise<UserProfileData[]> {
     return this.request<UserProfileData[]>(`/api/auth/leaderboard/?limit=${limit}&mode=${mode}&mode=${mode}`)
+  }
+
+  async getThemes(): Promise<import('../components/3d/themes/types').ThemeCatalogItem[]> {
+    return this.request<import('../components/3d/themes/types').ThemeCatalogItem[]>('/api/auth/themes/')
+  }
+
+  async purchaseTheme(themeId: string): Promise<{ message: string; theme_id: string; owned: boolean; persistent_coins: number }> {
+    return this.request('/api/auth/themes/purchase/', {
+      method: 'POST',
+      body: JSON.stringify({ theme_id: themeId }),
+    })
   }
 
   async getMatchHistory(): Promise<MatchData[]> {

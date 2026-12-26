@@ -74,6 +74,8 @@ class Match(models.Model):
     # Resolution
     winner = models.CharField(max_length=10, blank=True, null=True) # 'w', 'b', or 'draw'
     end_reason = models.CharField(max_length=60, blank=True, null=True)
+    white_trophy_delta = models.IntegerField(default=0)
+    black_trophy_delta = models.IntegerField(default=0)
     
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)

@@ -1,11 +1,11 @@
 import type { FC } from 'react'
-import { Home, User, Settings } from 'lucide-react'
+import { Home, Store, User, Settings } from 'lucide-react'
 import { navigationStore } from '../../state/appNavigationStore'
 import { useAuthStore } from '../../state/authStore'
 import { audioEngine } from '../../audio/audioEngine'
 
 interface MobileBottomNavProps {
-  activeTab: 'play' | 'profile' | 'settings'
+  activeTab: 'play' | 'shop' | 'profile' | 'settings'
 }
 
 export const MobileBottomNav: FC<MobileBottomNavProps> = ({ activeTab }) => {
@@ -23,6 +23,18 @@ export const MobileBottomNav: FC<MobileBottomNavProps> = ({ activeTab }) => {
       >
         <Home size={18} />
         <span>Home</span>
+      </button>
+
+      <button
+        type="button"
+        className={`rc-mbn-item ${activeTab === 'shop' ? 'active' : ''}`}
+        onClick={() => {
+          audioEngine.playButtonClick()
+          navigationStore.openShopPage()
+        }}
+      >
+        <Store size={18} />
+        <span>Shop</span>
       </button>
 
       <button

@@ -1,0 +1,6 @@
+User-agent: *
+Allow: /
+Disallow: /game/
+Disallow: /player/
+
+Sitemap: https://royale-chess.vercel.app/sitemap.xml

@@ -7,7 +7,7 @@ import type { MatchData } from '../api/client'
 
 export type ProfileTab = 'overview' | 'history' | 'leaderboard'
 export type SettingsTab = 'profile' | 'theme' | 'audio' | 'gameplay' | 'account' | 'notifications'
-export type AppScreen = 'landing' | 'game' | 'profile' | 'settings' | 'replay'
+export type AppScreen = 'landing' | 'game' | 'profile' | 'settings' | 'shop' | 'replay'
 
 export interface NavigationState {
   currentScreen: AppScreen
@@ -30,6 +30,7 @@ const RESERVED_ROUTES = new Set([
   'profile',
   'player',
   'settings',
+  'shop',
   'rankings',
   'leaderboard',
   'armory',
@@ -85,7 +86,16 @@ export function parseUrlToState(): NavigationState {
     }
   }
 
-  // 1c. Settings route: /settings, /settings/:tab
+  // 1c. Shop route: /shop
+  if (lowerPath === '/shop') {
+    return {
+      currentScreen: 'shop',
+      activeModeId: 'royale',
+      profileTab: 'overview',
+    }
+  }
+
+  // 1d. Settings route: /settings, /settings/:tab
   if (lowerPath === '/settings' || lowerPath.startsWith('/settings/')) {
     const sub = parts[1] as SettingsTab | undefined
     const validTabs: SettingsTab[] = ['profile', 'theme', 'audio', 'gameplay', 'account', 'notifications']
@@ -173,6 +183,9 @@ export function getPathFromState(state: NavigationState): string {
   if (state.currentScreen === 'replay') {
     const id = state.replayMatch?.id || state.replayMatchId
     return id ? `/watch/${encodeURIComponent(id)}` : '/watch'
+  }
+  if (state.currentScreen === 'shop') {
+    return '/shop'
   }
   if (state.currentScreen === 'settings') {
     return state.settingsTab && state.settingsTab !== 'profile'
@@ -305,6 +318,13 @@ class NavigationStore {
   /**
    * Opens settings page with the specified tab: /settings or /settings/:tab
    */
+  openShopPage = () => {
+    this.updateStateAndUrl({
+      currentScreen: 'shop',
+      viewingUsername: undefined,
+    })
+  }
+
   openSettingsPage = (settingsTab: SettingsTab = 'profile') => {
     this.updateStateAndUrl({
       currentScreen: 'settings',

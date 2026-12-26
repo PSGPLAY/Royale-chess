@@ -68,6 +68,50 @@ class ThemeCatalogView(APIView):
         ])
 
 
+class PurchaseThemeView(APIView):
+    """Server-authoritative cosmetic theme purchase using persistent account coins."""
+    permission_classes = [IsAuthenticated]
+
+    def post(self, request):
+        from django.db import transaction
+
+        theme_id = (request.data.get('theme_id') or '').strip()
+        if not theme_id:
+            return Response({'error': 'theme_id is required.'}, status=status.HTTP_400_BAD_REQUEST)
+
+        with transaction.atomic():
+            theme = Theme.objects.filter(theme_id=theme_id, is_active=True).first()
+            if not theme:
+                return Response({'error': 'Theme not found.'}, status=status.HTTP_404_NOT_FOUND)
+
+            profile = PlayerProfile.objects.select_for_update().get(user=request.user)
+            if theme.is_starter or ThemeOwnership.objects.filter(user=request.user, theme=theme).exists():
+                return Response({
+                    'message': 'Theme already owned.',
+                    'theme_id': theme.theme_id,
+                    'owned': True,
+                    'persistent_coins': profile.persistent_coins,
+                })
+
+            price = theme.price or 0
+            if profile.persistent_coins < price:
+                return Response(
+                    {'error': f'Not enough coins. Need {price} coins.'},
+                    status=status.HTTP_400_BAD_REQUEST,
+                )
+
+            profile.persistent_coins -= price
+            profile.save(update_fields=['persistent_coins'])
+            ThemeOwnership.objects.create(user=request.user, theme=theme)
+
+        return Response({
+            'message': f'Purchased {theme.name}!',
+            'theme_id': theme.theme_id,
+            'owned': True,
+            'persistent_coins': profile.persistent_coins,
+        })
+
+
 class RegisterView(APIView):
     throttle_classes = [ScopedRateThrottle]
     throttle_scope = 'register'
