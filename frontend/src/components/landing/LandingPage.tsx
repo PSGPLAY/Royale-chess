@@ -2,10 +2,8 @@ import type { FC } from 'react'
 import { useState, useEffect, useMemo } from 'react'
 import {
   Crown, Swords, Users, ArrowRight, Zap,
-  Trophy, Check, LayoutGrid, Eye,
+  Check, LayoutGrid, Eye,
 } from 'lucide-react'
-import { GAME_MODES } from '../../state/gameModeConfig'
-import type { GameModeId } from '../../state/gameModeConfig'
 import { navigationStore } from '../../state/appNavigationStore'
 import { useAuthStore } from '../../state/authStore'
 import { api } from '../../api/client'
@@ -92,28 +90,11 @@ export const LandingPage: FC = () => {
     }
   }, [isAuthenticated, user?.id])
 
-  const handleModeClick = (modeId: GameModeId) => {
-    audioEngine.playButtonClick()
-    if (modeId === 'blind') return
-
-    if (modeId === 'pvp_normal' || modeId === 'pvp_royale') {
-      setIsPvPModalOpen(true)
-      return
-    }
-
-    navigationStore.launchGame(modeId)
-  }
-
   const handleStartOnline = () => {
     audioEngine.playButtonClick()
     setIsOnlineModalOpen(true)
   }
 
-  const royaleMode = GAME_MODES.find((m) => m.id === 'royale')
-  const normalMode = GAME_MODES.find((m) => m.id === 'normal')
-
-  const royaleElo = isAuthenticated && user ? user.royale_rating : null
-  const normalElo = isAuthenticated && user ? user.normal_rating : null
   const totalMatches = isAuthenticated && user ? user.total_matches : 0
   const totalWins = isAuthenticated && user ? user.wins : 0
   const royaleWinsEstimate = isAuthenticated
@@ -174,69 +155,6 @@ export const LandingPage: FC = () => {
                 <Users size={18} />
                 <span>Pass &amp; Play</span>
               </button>
-            </div>
-          </section>
-
-          {/* Ranked Mode Section */}
-          <section className="rc-home-ranked-section">
-            <h2 className="rc-home-section-heading">Ranked Mode</h2>
-
-            <div className="rc-home-modes-row">
-              {/* Royale Mode Card */}
-              <div className="rc-home-mode-card">
-                <div className="rc-home-mode-top">
-                  <div className="rc-home-mode-title-group">
-                    <div className="rc-home-mode-icon-box">
-                      <LayoutGrid size={18} />
-                    </div>
-                    <h3 className="rc-home-mode-title">Royale Mode</h3>
-                  </div>
-                  <span className="rc-home-elo-badge">
-                    <Trophy size={13} />
-                    <span>{royaleElo !== null ? royaleElo : 'Unranked'}</span>
-                  </span>
-                </div>
-
-                <p className="rc-home-mode-desc">
-                  {royaleMode?.description || 'Play Royale Mode with just a king and 4 coins.'}
-                </p>
-
-                <button
-                  className="rc-home-mode-btn-primary"
-                  onClick={() => handleModeClick('royale')}
-                >
-                  <span>Start Game</span>
-                  <ArrowRight size={15} />
-                </button>
-              </div>
-
-              {/* Normal Mode Card */}
-              <div className="rc-home-mode-card">
-                <div className="rc-home-mode-top">
-                  <div className="rc-home-mode-title-group">
-                    <div className="rc-home-mode-icon-box">
-                      <LayoutGrid size={18} />
-                    </div>
-                    <h3 className="rc-home-mode-title">Normal Mode</h3>
-                  </div>
-                  <span className="rc-home-elo-badge">
-                    <Trophy size={13} />
-                    <span>{normalElo !== null ? normalElo : 'Unranked'}</span>
-                  </span>
-                </div>
-
-                <p className="rc-home-mode-desc">
-                  {normalMode?.description || 'Standard 8×8 board, traditional 32 chess pieces, castling, en passant, and promotions.'}
-                </p>
-
-                <button
-                  className="rc-home-mode-btn-soft"
-                  onClick={() => handleModeClick('normal')}
-                >
-                  <span>Start Game</span>
-                  <ArrowRight size={15} />
-                </button>
-              </div>
             </div>
           </section>
 
