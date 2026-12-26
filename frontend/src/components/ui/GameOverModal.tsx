@@ -37,7 +37,7 @@ function getLeagueName(trophies: number): string {
  */
 export const GameOverModal: FC = () => {
   const { gameOver } = useGameStore()
-  const { isOnlineMatch, activeMatch } = useMultiplayerStore()
+  const { isOnlineMatch, activeMatch, myRole } = useMultiplayerStore()
   const { activeModeId } = useNavigationStore()
   const { user } = useAuthStore()
 
@@ -47,7 +47,25 @@ export const GameOverModal: FC = () => {
   const isRedWin = gameOver.winner === 'b'
   const isDraw = gameOver.winner === 'draw'
 
-  const bannerClass = isBlueWin ? 'blue-win' : isRedWin ? 'red-win' : 'draw-win'
+  const hasKnownRole = isOnlineMatch && (myRole === 'w' || myRole === 'b')
+  const isMyWin = hasKnownRole && gameOver.winner === myRole
+  const isMyLoss = hasKnownRole && !isDraw && gameOver.winner !== myRole
+
+  const bannerClass = hasKnownRole
+    ? (isMyWin ? 'blue-win' : isMyLoss ? 'red-win' : 'draw-win')
+    : (isBlueWin ? 'blue-win' : isRedWin ? 'red-win' : 'draw-win')
+
+  const outcomeSubtitle = isDraw
+    ? 'BATTLE CONCLUDED'
+    : hasKnownRole
+      ? (isMyWin ? 'VICTORY' : 'DEFEAT')
+      : 'VICTORY ACHIEVED'
+
+  const outcomeHeadline = isDraw
+    ? 'MATCH DRAW!'
+    : hasKnownRole
+      ? (isMyWin ? 'YOU WIN!' : 'YOU LOST!')
+      : gameOver.winnerTitle
 
   const currentMode = isOnlineMatch
     ? (activeMatch?.mode || 'ranked_royale')
@@ -55,11 +73,18 @@ export const GameOverModal: FC = () => {
 
   const modeTitle = MODE_DISPLAY_NAMES[currentMode] || (currentMode.includes('royale') ? 'Royale Mode' : 'Classic Chess')
   const isRoyaleMode = currentMode.includes('royale')
-  const isRankedOnline = isOnlineMatch && currentMode.includes('ranked') && Boolean(user)
+  const isRankedOnline = isOnlineMatch && (currentMode === 'royale' || currentMode === 'ranked_royale' || currentMode === 'ranked_normal') && Boolean(user)
   const totalTrophies = user
     ? (isRoyaleMode ? user.royale_rating : user.normal_rating) ?? user.rating_elo ?? 0
     : 0
   const leagueName = getLeagueName(totalTrophies)
+
+  const matchTrophyDelta = hasKnownRole
+    ? (myRole === 'w' ? activeMatch?.white_trophy_delta : activeMatch?.black_trophy_delta)
+    : undefined
+  const formattedDelta = typeof matchTrophyDelta === 'number'
+    ? (matchTrophyDelta > 0 ? `+${matchTrophyDelta}` : `${matchTrophyDelta}`)
+    : null
 
   const handleNewGame = async () => {
     audioEngine.playButtonClick()
@@ -104,8 +129,8 @@ export const GameOverModal: FC = () => {
 
         {/* 1. Header Trophy / Faction Crest */}
         <div className="trophy-wrapper">
-          {isBlueWin && <Trophy size={38} className="victory-icon blue" />}
-          {isRedWin && <Skull size={38} className="victory-icon red" />}
+          {((hasKnownRole && isMyWin) || (!hasKnownRole && isBlueWin)) && <Trophy size={38} className="victory-icon blue" />}
+          {((hasKnownRole && isMyLoss) || (!hasKnownRole && isRedWin)) && <Skull size={38} className="victory-icon red" />}
           {isDraw && <Scale size={38} className="victory-icon draw" />}
           <span className="trophy-star-badge" aria-hidden="true">
             <Star size={12} fill="currentColor" strokeWidth={2} />
@@ -115,9 +140,9 @@ export const GameOverModal: FC = () => {
         {/* 2. Winner Announcement */}
         <div className="announcement-block">
           <span className="victory-subtitle">
-            {isDraw ? 'BATTLE CONCLUDED' : 'VICTORY ACHIEVED'}
+            {outcomeSubtitle}
           </span>
-          <h2 className="winner-headline">{gameOver.winnerTitle}</h2>
+          <h2 className="winner-headline">{outcomeHeadline}</h2>
           <div className="win-reason-badge">
             <CheckCircle2 size={13} />
             <span>By {gameOver.reason}</span>
@@ -133,10 +158,10 @@ export const GameOverModal: FC = () => {
               </div>
               <div className="gotc-info">
                 <strong className="gotc-title">
-                  {totalTrophies.toLocaleString()} Trophies
+                  {formattedDelta !== null ? `${formattedDelta} Trophies` : `${totalTrophies.toLocaleString()} Trophies`}
                 </strong>
                 <span className="gotc-sub">
-                  {isRoyaleMode ? 'Royale Road' : 'Normal Road'} • {leagueName}
+                  Total: {totalTrophies.toLocaleString()} • {leagueName}
                 </span>
               </div>
             </div>

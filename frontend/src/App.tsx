@@ -2,16 +2,19 @@ import type { FC } from 'react'
 import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import { LandingPage } from './components/landing/LandingPage'
 import { AuthModal } from './components/auth/AuthModal'
-import { ProfilePage } from './components/profile/ProfilePage'
-import { SettingsPage } from './components/settings/SettingsPage'
 import { MatchmakingModal } from './components/multiplayer/MatchmakingModal'
 import { useNavigationStore } from './state/appNavigationStore'
 import { useAuthStore } from './state/authStore'
 import { api } from './api/client'
+import { PageSkeleton } from './components/ui/PageSkeleton'
+import { NetworkStatusBanner } from './components/ui/NetworkStatusBanner'
 import './App.css'
 
 const GameScreen = lazy(() => import('./components/game/GameScreen'))
 const ReplayScreen = lazy(() => import('./components/replay/ReplayScreen'))
+const ProfilePage = lazy(() => import('./components/profile/ProfilePage').then((module) => ({ default: module.ProfilePage })))
+const SettingsPage = lazy(() => import('./components/settings/SettingsPage').then((module) => ({ default: module.SettingsPage })))
+const ShopPage = lazy(() => import('./components/shop/ShopPage').then((module) => ({ default: module.ShopPage })))
 
 /** Global friend-request toast rendered at App level so it works on every screen */
 const FriendRequestNotifier: FC = () => {
@@ -88,24 +91,47 @@ export const App: FC = () => {
 
   return (
     <>
-      <Suspense fallback={<div className="app-screen-loading" role="status">Loading game…</div>}>
+      <Suspense fallback={
+        currentScreen === 'game'
+          ? null
+          : (
+            <PageSkeleton
+              kind={
+                currentScreen === 'profile'
+                  ? 'profile'
+                  : currentScreen === 'settings'
+                    ? 'settings'
+                    : currentScreen === 'shop'
+                      ? 'shop'
+                      : currentScreen === 'replay'
+                        ? 'replay'
+                        : 'home'
+              }
+            />
+          )
+      }>
         {currentScreen === 'landing'
           ? <LandingPage />
           : currentScreen === 'profile'
             ? <ProfilePage />
             : currentScreen === 'settings'
               ? <SettingsPage />
-              : currentScreen === 'replay'
-                ? <ReplayScreen />
-                : <GameScreen />}
+              : currentScreen === 'shop'
+                ? <ShopPage />
+                : currentScreen === 'replay'
+                  ? <ReplayScreen />
+                  : <GameScreen />}
       </Suspense>
 
       {/* Global authentication and matchmaking overlays */}
       <AuthModal />
       <MatchmakingModal />
 
-      {/* Global friend-request notifier (polls every 15 s across all screens) */}
+      {/* Global friend-request notifier (polls every 30 s across all screens) */}
       <FriendRequestNotifier />
+
+      {/* Global offline & sync queue status pill */}
+      <NetworkStatusBanner />
     </>
   )
 }

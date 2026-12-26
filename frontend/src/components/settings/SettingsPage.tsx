@@ -12,6 +12,8 @@ import { audioEngine } from '../../audio/audioEngine'
 import { api } from '../../api/client'
 import { getEquippedThemeId, setEquippedThemeId } from '../3d/themes/themeStore'
 import { boardStore } from '../../state/boardStore'
+import { networkStore } from '../../state/networkStore'
+import { offlineQueueStore } from '../../state/offlineQueueStore'
 import { BUILT_IN_THEMES } from '../3d/themes/registry'
 import type { ThemeCatalogItem } from '../3d/themes/types'
 import { MobileBottomNav } from '../ui/MobileBottomNav'
@@ -302,12 +304,24 @@ export const SettingsPage: FC = () => {
       audioSettingsStore.setSfxVolume(sfxVol / 100)
 
       if (isAuthenticated && user) {
-        const updatedProfile = await api.updateProfile({
+        const profilePayload = {
           nickname: displayName.trim(),
           avatar: avatarImage,
           equipped_theme_id: equippedTheme,
-        })
-
+        }
+        if (!networkStore.getState().isOnline) {
+          authStore.updateUser({ ...user, ...profilePayload })
+          offlineQueueStore.enqueue('profile_update', profilePayload)
+          setEquippedThemeId(equippedTheme)
+          boardStore.setCameraMode(cameraMode)
+          setSavedPrefsSnapshot(currentPrefsSnapshot)
+          setDraftAvatar(null)
+          setDraftDisplayName(null)
+          setDraftTheme(null)
+          showToast('Saved locally — will sync when online')
+          return
+        }
+        const updatedProfile = await api.updateProfile(profilePayload)
         authStore.updateUser(updatedProfile)
       }
 

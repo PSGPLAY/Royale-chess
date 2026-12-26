@@ -1,0 +1,24 @@
+{
+  "theme_id": "egyptian",
+  "name": "Egyptian Theme",
+  "description": "Ancient Egyptian-inspired board and chess pieces.",
+  "rarity": "epic",
+  "is_starter": true,
+  "is_active": true,
+  "piece_scale": 0.45,
+  "price": 500,
+  "thumbnail_url": "Active layout.webp",
+  "assets": {
+    "board": "Board.glb",
+    "teamPieces": {
+      "king": { "blue": "White_King.glb", "red": "Black_King.glb" },
+      "queen": { "blue": "White_Queen.glb", "red": "Black_Queen.glb" },
+      "rook": { "blue": "White_Rook.glb", "red": "Black_Rook.glb" },
+      "bishop": { "blue": "White_Bishop.glb", "red": "Black_Bishop.glb" },
+      "knight": { "blue": "White_Knight.glb", "red": "Black_Knight.glb" },
+      "pawn": { "blue": "White_Pawn.glb", "red": "Black_Pawn.glb" }
+    }
+  },
+  "board_layout": { "scale": 0.5, "vertical_offset": -0.45 }
+}
+

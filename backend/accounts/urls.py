@@ -12,10 +12,12 @@ from .views import (
     RespondFriendRequestView,
     FriendshipStatusView,
     ThemeCatalogView,
+    PurchaseThemeView,
 )
 
 urlpatterns = [
     path('themes/', ThemeCatalogView.as_view(), name='theme-catalog'),
+    path('themes/purchase/', PurchaseThemeView.as_view(), name='theme-purchase'),
     path('register/', RegisterView.as_view(), name='auth-register'),
     path('login/', LoginView.as_view(), name='auth-login'),
     path('logout/', LogoutView.as_view(), name='auth-logout'),

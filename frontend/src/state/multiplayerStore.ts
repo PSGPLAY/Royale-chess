@@ -425,6 +425,9 @@ class MultiplayerStore {
 
     // 3. If match concluded (e.g. opponent resigned/left or checkmate)
     if (match.status === 'completed' && match.winner) {
+      if (authStore.getState().isAuthenticated) {
+        api.getProfile().then((profile) => authStore.updateUser(profile)).catch(() => {})
+      }
       let winnerTitle = 'MATCH DRAW!'
       if (match.winner === 'w') winnerTitle = 'ROYAL BLUE CREW WINS!'
       if (match.winner === 'b') winnerTitle = 'CRIMSON RED CREW WINS!'
