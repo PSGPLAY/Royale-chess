@@ -7,7 +7,7 @@ import type { MatchData } from '../api/client'
 
 export type ProfileTab = 'overview' | 'history' | 'leaderboard'
 export type SettingsTab = 'profile' | 'theme' | 'audio' | 'gameplay' | 'account' | 'notifications'
-export type AppScreen = 'landing' | 'game' | 'profile' | 'settings' | 'shop' | 'replay'
+export type AppScreen = 'landing' | 'game' | 'profile' | 'settings' | 'shop' | 'tutorial' | 'replay'
 
 export interface NavigationState {
   currentScreen: AppScreen
@@ -31,6 +31,7 @@ const RESERVED_ROUTES = new Set([
   'player',
   'settings',
   'shop',
+  'tutorial',
   'rankings',
   'leaderboard',
   'armory',
@@ -90,6 +91,15 @@ export function parseUrlToState(): NavigationState {
   if (lowerPath === '/shop') {
     return {
       currentScreen: 'shop',
+      activeModeId: 'royale',
+      profileTab: 'overview',
+    }
+  }
+
+  // 1c-2. Tutorial route: /tutorial
+  if (lowerPath === '/tutorial') {
+    return {
+      currentScreen: 'tutorial',
       activeModeId: 'royale',
       profileTab: 'overview',
     }
@@ -186,6 +196,9 @@ export function getPathFromState(state: NavigationState): string {
   }
   if (state.currentScreen === 'shop') {
     return '/shop'
+  }
+  if (state.currentScreen === 'tutorial') {
+    return '/tutorial'
   }
   if (state.currentScreen === 'settings') {
     return state.settingsTab && state.settingsTab !== 'profile'
@@ -321,6 +334,13 @@ class NavigationStore {
   openShopPage = () => {
     this.updateStateAndUrl({
       currentScreen: 'shop',
+      viewingUsername: undefined,
+    })
+  }
+
+  openTutorialPage = () => {
+    this.updateStateAndUrl({
+      currentScreen: 'tutorial',
       viewingUsername: undefined,
     })
   }

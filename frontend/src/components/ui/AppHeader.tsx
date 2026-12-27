@@ -5,7 +5,7 @@ import { navigationStore } from '../../state/appNavigationStore'
 import { audioEngine } from '../../audio/audioEngine'
 import { getGuestDisplayName } from '../../utils/guestSession'
 
-export type AppHeaderPage = 'home' | 'shop' | 'settings' | 'profile'
+export type AppHeaderPage = 'home' | 'shop' | 'tutorial' | 'settings' | 'profile'
 
 interface AppHeaderProps {
   activePage: AppHeaderPage
@@ -54,6 +54,15 @@ export const AppHeader: FC<AppHeaderProps> = ({ activePage, onLogout }) => {
               }}
             >
               Shop
+            </button>
+            <button
+              className={`rc-home-nav-link rc-desktop-only-nav ${activePage === 'tutorial' ? 'active' : ''}`}
+              onClick={() => {
+                audioEngine.playButtonClick()
+                navigationStore.openTutorialPage()
+              }}
+            >
+              Tutorial
             </button>
             <button
               className={`rc-home-nav-link ${activePage === 'settings' ? 'active' : ''}`}

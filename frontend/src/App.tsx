@@ -15,6 +15,7 @@ const ReplayScreen = lazy(() => import('./components/replay/ReplayScreen'))
 const ProfilePage = lazy(() => import('./components/profile/ProfilePage').then((module) => ({ default: module.ProfilePage })))
 const SettingsPage = lazy(() => import('./components/settings/SettingsPage').then((module) => ({ default: module.SettingsPage })))
 const ShopPage = lazy(() => import('./components/shop/ShopPage').then((module) => ({ default: module.ShopPage })))
+const TutorialPage = lazy(() => import('./components/tutorial/TutorialPage').then((module) => ({ default: module.TutorialPage })))
 
 /** Global friend-request toast rendered at App level so it works on every screen */
 const FriendRequestNotifier: FC = () => {
@@ -118,9 +119,11 @@ export const App: FC = () => {
               ? <SettingsPage />
               : currentScreen === 'shop'
                 ? <ShopPage />
-                : currentScreen === 'replay'
-                  ? <ReplayScreen />
-                  : <GameScreen />}
+                : currentScreen === 'tutorial'
+                  ? <TutorialPage />
+                  : currentScreen === 'replay'
+                    ? <ReplayScreen />
+                    : <GameScreen />}
       </Suspense>
 
       {/* Global authentication and matchmaking overlays */}
