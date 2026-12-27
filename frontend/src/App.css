@@ -11759,9 +11759,11 @@
 /* ── Scrollable Screens Inside Fixed #root Viewport ──────────────── */
 .rc-home-screen,
 .rc-profile-screen,
-.rc-settings-screen {
+.rc-settings-screen,
+.rc-shop-screen {
   height: 100%;
   overflow-y: auto;
+  overflow-x: hidden;
   -webkit-overflow-scrolling: touch;
 }
 
