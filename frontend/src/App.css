@@ -5880,7 +5880,27 @@
 }
 
 .rc-sr-avatar {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  overflow: hidden;
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: #eff6ff;
+  color: #1d4ed8;
   font-size: 16px;
+}
+
+.rc-sr-avatar img,
+.rc-req-avi img,
+.rc-ally-avi img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+  border-radius: 50%;
 }
 
 .rc-sr-name-row {
@@ -6019,6 +6039,16 @@
 }
 
 .rc-req-avi {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  overflow: hidden;
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: #eff6ff;
+  color: #1d4ed8;
   font-size: 16px;
 }
 
@@ -6207,15 +6237,25 @@
 
 .rc-ally-avi-wrap {
   position: relative;
-  width: 32px;
-  height: 32px;
+  width: 34px;
+  height: 34px;
   border-radius: 50%;
-  background: #25160d;
+  background: #eff6ff;
   display: flex;
   align-items: center;
   justify-content: center;
   font-size: 16px;
   flex-shrink: 0;
+}
+
+.rc-ally-avi {
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  overflow: hidden;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
 }
 
 .rc-ally-online-dot {
