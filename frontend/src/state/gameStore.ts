@@ -312,7 +312,7 @@ class GameStore {
       fromPos,
       toPos,
       startTime: performance.now(),
-      duration: 320,
+      duration: 240,
     }
 
     this.setState({
@@ -320,6 +320,13 @@ class GameStore {
       selectedSquare: null,
       validMoves: [],
     })
+
+    // Send online moves immediately in parallel with the local animation
+    // instead of waiting for the animation timeout to finish first.
+    const isOnline = multiplayerStore.getState().isOnlineMatch
+    if (isOnline) {
+      void multiplayerStore.sendOnlineMove(from, to, promotion)
+    }
 
     setTimeout(() => {
       const result = chessEngine.makeMove(from, to, promotion)
@@ -455,11 +462,6 @@ class GameStore {
           gameOver: gameOverInfo,
           moveHistory: [...this.state.moveHistory, newEntry],
         })
-
-        const isOnline = multiplayerStore.getState().isOnlineMatch
-        if (isOnline) {
-          multiplayerStore.sendOnlineMove(from, to, promotion)
-        }
       } else {
         this.setState({ animatingPiece: null })
       }

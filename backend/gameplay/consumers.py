@@ -4,7 +4,7 @@ from channels.generic.websocket import AsyncJsonWebsocketConsumer
 from channels.db import database_sync_to_async
 from django.db import transaction
 from .models import Match, MatchMove
-from .serializers import MatchSerializer
+from .serializers import MatchSerializer, LiveMatchSerializer
 from .services.chess_rules import (
     execute_server_move,
     execute_server_deploy,
@@ -72,9 +72,8 @@ class MatchConsumer(AsyncJsonWebsocketConsumer):
             from_sq = content.get('from')
             to_sq = content.get('to')
             promotion = content.get('promotion', 'q')
-            success, msg, details = await self.process_move(from_sq, to_sq, promotion)
+            success, msg, details, match_data = await self.process_move(from_sq, to_sq, promotion)
             if success:
-                match_data = await self.get_match_data()
                 await self.channel_layer.group_send(
                     self.room_group_name,
                     {
@@ -91,9 +90,8 @@ class MatchConsumer(AsyncJsonWebsocketConsumer):
             player = self.player_role
             piece_type = content.get('piece_type')
             square = content.get('square')
-            success, msg, details = await self.process_deploy(player, piece_type, square)
+            success, msg, details, match_data = await self.process_deploy(player, piece_type, square)
             if success:
-                match_data = await self.get_match_data()
                 await self.channel_layer.group_send(
                     self.room_group_name,
                     {
@@ -108,9 +106,8 @@ class MatchConsumer(AsyncJsonWebsocketConsumer):
 
         elif action == 'reroll_shop':
             player = self.player_role
-            success, msg, details = await self.process_reroll(player)
+            success, msg, details, match_data = await self.process_reroll(player)
             if success:
-                match_data = await self.get_match_data()
                 await self.channel_layer.group_send(
                     self.room_group_name,
                     {
@@ -212,13 +209,18 @@ class MatchConsumer(AsyncJsonWebsocketConsumer):
     def process_move(self, from_sq, to_sq, promotion):
         try:
             with transaction.atomic():
-                match = Match.objects.select_for_update().get(id=self.match_id)
+                match = (
+                    Match.objects.select_for_update()
+                    .select_related('white_player__profile', 'black_player__profile')
+                    .get(id=self.match_id)
+                )
                 if match.status != 'active':
-                    return False, f"Match is {match.status}.", {}
+                    return False, f"Match is {match.status}.", {}, None
                 if self.player_role != match.turn:
-                    return False, 'It is not your turn.', {}
+                    return False, 'It is not your turn.', {}, None
 
                 success, msg, details = execute_server_move(match, from_sq, to_sq, promotion)
+                match_data = None
                 if success:
                     MatchMove.objects.create(
                         match=match,
@@ -232,22 +234,28 @@ class MatchConsumer(AsyncJsonWebsocketConsumer):
                         description=details['description'],
                         fen_after=match.fen,
                     )
-                return success, msg, details
+                    match_data = LiveMatchSerializer(match).data
+                return success, msg, details, match_data
         except Exception:
             logger.exception('Unexpected error processing a WebSocket move')
-            return False, 'The move could not be processed.', {}
+            return False, 'The move could not be processed.', {}, None
 
     @database_sync_to_async
     def process_deploy(self, player, piece_type, square):
         try:
             with transaction.atomic():
-                match = Match.objects.select_for_update().get(id=self.match_id)
+                match = (
+                    Match.objects.select_for_update()
+                    .select_related('white_player__profile', 'black_player__profile')
+                    .get(id=self.match_id)
+                )
                 if match.status != 'active':
-                    return False, f"Match is {match.status}.", {}
+                    return False, f"Match is {match.status}.", {}, None
                 if player != match.turn:
-                    return False, 'It is not your turn.', {}
+                    return False, 'It is not your turn.', {}, None
 
                 success, msg, details = execute_server_deploy(match, player, piece_type, square)
+                match_data = None
                 if success:
                     MatchMove.objects.create(
                         match=match,
@@ -259,22 +267,28 @@ class MatchConsumer(AsyncJsonWebsocketConsumer):
                         description=details['description'],
                         fen_after=match.fen,
                     )
-                return success, msg, details
+                    match_data = LiveMatchSerializer(match).data
+                return success, msg, details, match_data
         except Exception:
             logger.exception('Unexpected error processing a WebSocket deployment')
-            return False, 'The deployment could not be processed.', {}
+            return False, 'The deployment could not be processed.', {}, None
 
     @database_sync_to_async
     def process_reroll(self, player):
         try:
             with transaction.atomic():
-                match = Match.objects.select_for_update().get(id=self.match_id)
+                match = (
+                    Match.objects.select_for_update()
+                    .select_related('white_player__profile', 'black_player__profile')
+                    .get(id=self.match_id)
+                )
                 if match.status != 'active':
-                    return False, f"Match is {match.status}.", {}
+                    return False, f"Match is {match.status}.", {}, None
                 if player != match.turn:
-                    return False, 'It is not your turn.', {}
+                    return False, 'It is not your turn.', {}, None
 
                 success, msg, details = execute_server_reroll(match, player)
+                match_data = None
                 if success:
                     MatchMove.objects.create(
                         match=match,
@@ -285,10 +299,11 @@ class MatchConsumer(AsyncJsonWebsocketConsumer):
                         description=details['description'],
                         fen_after=match.fen,
                     )
-                return success, msg, details
+                    match_data = LiveMatchSerializer(match).data
+                return success, msg, details, match_data
         except Exception:
             logger.exception('Unexpected error processing a WebSocket shop reroll')
-            return False, 'The shop reroll could not be processed.', {}
+            return False, 'The shop reroll could not be processed.', {}, None
 
     @database_sync_to_async
     def process_resign(self, player):

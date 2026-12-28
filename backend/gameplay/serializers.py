@@ -86,6 +86,14 @@ class MatchSerializer(serializers.ModelSerializer):
         return obj.black_guest_name or 'Red Commander'
 
 
+class LiveMatchSerializer(MatchSerializer):
+    """Lightweight serializer for real-time WebSocket broadcasts (avoids loading all MatchMove rows)."""
+    moves = serializers.SerializerMethodField()
+
+    def get_moves(self, obj):
+        return []
+
+
 class CreateMatchSerializer(serializers.Serializer):
     mode = serializers.ChoiceField(
         choices=Match.MODE_CHOICES, default='royale'
