@@ -210,7 +210,7 @@ class MatchConsumer(AsyncJsonWebsocketConsumer):
         try:
             with transaction.atomic():
                 match = (
-                    Match.objects.select_for_update()
+                    Match.objects.select_for_update(of=('self',))
                     .select_related('white_player__profile', 'black_player__profile')
                     .get(id=self.match_id)
                 )
@@ -245,7 +245,7 @@ class MatchConsumer(AsyncJsonWebsocketConsumer):
         try:
             with transaction.atomic():
                 match = (
-                    Match.objects.select_for_update()
+                    Match.objects.select_for_update(of=('self',))
                     .select_related('white_player__profile', 'black_player__profile')
                     .get(id=self.match_id)
                 )
@@ -278,7 +278,7 @@ class MatchConsumer(AsyncJsonWebsocketConsumer):
         try:
             with transaction.atomic():
                 match = (
-                    Match.objects.select_for_update()
+                    Match.objects.select_for_update(of=('self',))
                     .select_related('white_player__profile', 'black_player__profile')
                     .get(id=self.match_id)
                 )
