@@ -4,8 +4,6 @@
 
 It combines classic 8×8 FIDE chess with **Royale Mode** — a tactical economy variant where both players start with only a King and 4 coins, earn +1 coin per move, recruit pieces from an independent 3-slot shop, and deploy reinforcements directly onto the board.
 
-![Royal Chess Preview](./screen.png)
-
 ---
 
 ## Core Features
