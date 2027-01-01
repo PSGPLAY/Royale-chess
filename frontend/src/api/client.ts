@@ -156,6 +156,8 @@ export interface MatchData {
   black_guest_name: string
   white_username: string
   black_username: string
+  white_avatar?: string
+  black_avatar?: string
   fen: string
   turn: 'w' | 'b'
   move_count: number

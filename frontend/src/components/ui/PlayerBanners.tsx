@@ -1,5 +1,5 @@
 import type { FC } from 'react'
-import { Trophy, Coins, Swords, Crown, Shield } from 'lucide-react'
+import { Trophy, Coins, Crown, Shield } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { useGameStore } from '../../state/gameStore'
 import { multiplayerStore, useMultiplayerStore } from '../../state/multiplayerStore'
@@ -7,6 +7,12 @@ import { useAuthStore } from '../../state/authStore'
 import { useRoyalModeStore } from '../../royal/royalModeStore'
 import { getGuestDisplayName } from '../../utils/guestSession'
 import type { PieceColor } from '../../types/chess'
+
+function isRenderableAvatar(avatar?: string | null): avatar is string {
+  return Boolean(
+    avatar && (avatar.startsWith('data:image/') || avatar.startsWith('/') || avatar.startsWith('http://') || avatar.startsWith('https://'))
+  )
+}
 
 export const PlayerBanners: FC = () => {
   const { turn, capturedPieces } = useGameStore()
@@ -79,6 +85,14 @@ export const PlayerBanners: FC = () => {
   const myElo = user?.rating_elo ? `${user.rating_elo}` : 'Guest'
   const opponentElo = isOnlineMatch ? 'Ranked' : 'Normal'
 
+  const myAvatar = isOnlineMatch
+    ? (myRole === 'w' ? activeMatch?.white_avatar : activeMatch?.black_avatar) || user?.avatar
+    : user?.avatar
+
+  const opponentAvatar = isOnlineMatch
+    ? (myRole === 'w' ? activeMatch?.black_avatar : activeMatch?.white_avatar)
+    : undefined
+
   const isMyTurn = turn === myColor
   const isOpponentTurn = turn === opponentColor
 
@@ -88,7 +102,11 @@ export const PlayerBanners: FC = () => {
       <div className={`player-banner opponent-banner ${opponentColor === 'w' ? 'banner-blue' : 'banner-red'} ${isOpponentTurn ? 'active-turn' : ''}`}>
         <div className="banner-avatar-wrap">
           <div className="banner-avatar">
-            <span className="avatar-flag">{opponentColor === 'w' ? <Crown size={15} /> : <Shield size={15} />}</span>
+            {isRenderableAvatar(opponentAvatar) ? (
+              <img src={opponentAvatar} alt={opponentName} style={{ width: '100%', height: '100%', objectFit: 'cover', borderRadius: 'inherit', display: 'block' }} />
+            ) : (
+              <span className="avatar-flag">{opponentColor === 'w' ? <Crown size={15} /> : <Shield size={15} />}</span>
+            )}
           </div>
           {isOpponentTurn && <div className="turn-pulse-dot" title="Active Turn" />}
         </div>
@@ -126,13 +144,6 @@ export const PlayerBanners: FC = () => {
             )}
           </div>
         </div>
-
-        {isOpponentTurn && (
-          <div className="banner-thinking-pill">
-            <Swords size={12} className="spin-icon" />
-            <span>Thinking...</span>
-          </div>
-        )}
       </div>
 
 
@@ -140,7 +151,11 @@ export const PlayerBanners: FC = () => {
       <div className={`player-banner player-banner-bottom ${myColor === 'w' ? 'banner-blue' : 'banner-red'} ${isMyTurn ? 'active-turn' : ''}`}>
         <div className="banner-avatar-wrap">
           <div className="banner-avatar">
-            <span className="avatar-flag">{myColor === 'w' ? <Crown size={15} /> : <Shield size={15} />}</span>
+            {isRenderableAvatar(myAvatar) ? (
+              <img src={myAvatar} alt={myName} style={{ width: '100%', height: '100%', objectFit: 'cover', borderRadius: 'inherit', display: 'block' }} />
+            ) : (
+              <span className="avatar-flag">{myColor === 'w' ? <Crown size={15} /> : <Shield size={15} />}</span>
+            )}
           </div>
           {isMyTurn && <div className="turn-pulse-dot" title="Active Turn" />}
         </div>

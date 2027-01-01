@@ -25,6 +25,8 @@ class MatchSerializer(serializers.ModelSerializer):
     moves = MatchMoveSerializer(many=True, read_only=True)
     white_username = serializers.SerializerMethodField()
     black_username = serializers.SerializerMethodField()
+    white_avatar = serializers.SerializerMethodField()
+    black_avatar = serializers.SerializerMethodField()
     white_time_remaining_ms = serializers.SerializerMethodField()
     black_time_remaining_ms = serializers.SerializerMethodField()
 
@@ -42,6 +44,8 @@ class MatchSerializer(serializers.ModelSerializer):
             'black_guest_name',
             'white_username',
             'black_username',
+            'white_avatar',
+            'black_avatar',
             'fen',
             'turn',
             'move_count',
@@ -64,6 +68,18 @@ class MatchSerializer(serializers.ModelSerializer):
         if obj.white_player:
             return getattr(obj.white_player, 'profile', None) and (obj.white_player.profile.nickname or obj.white_player.username)
         return obj.white_guest_name or 'Blue Commander'
+
+    def get_white_avatar(self, obj):
+        if obj.white_player:
+            profile = getattr(obj.white_player, 'profile', None)
+            return profile.avatar if profile and profile.avatar else ''
+        return ''
+
+    def get_black_avatar(self, obj):
+        if obj.black_player:
+            profile = getattr(obj.black_player, 'profile', None)
+            return profile.avatar if profile and profile.avatar else ''
+        return ''
 
     def get_white_time_remaining_ms(self, obj):
         return self._remaining_ms(obj, 'w')

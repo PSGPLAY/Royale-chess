@@ -50,11 +50,11 @@ export const AnimatedPiece: FC<AnimatedPieceProps> = ({
   animatingPiece,
 }) => {
   const themeId = useEquippedThemeId()
-  const { isOnlineMatch, myRole, activeMatch } = useMultiplayerStore()
+  const { isOnlineMatch, activeMatch } = useMultiplayerStore()
   let visibleThemeId = themeId
-  if (isOnlineMatch && activeMatch?.status === 'active' && myRole && piece.color !== myRole) {
-    visibleThemeId = 'classic-code'
-  } else if (isOnlineMatch && activeMatch?.status === 'completed') {
+  // During an active match, each player sees their own equipped theme on both sides.
+  // Once the match is completed, the winner's theme is shown to both players.
+  if (isOnlineMatch && activeMatch?.status === 'completed') {
     visibleThemeId = activeMatch.winner === 'w'
       ? activeMatch.white_theme_id
       : activeMatch.winner === 'b'

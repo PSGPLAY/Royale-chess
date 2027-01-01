@@ -12,12 +12,8 @@ import { GAME_MODES } from '../../state/gameModeConfig'
  * Shows live dynamic action history and quick access to the full battle log.
  */
 export const GameHeader: FC = () => {
-  const { selectedSquare, validMoves, pieces, turn, statusMessage, isCheck, isCheckmate, moveHistory } = useGameStore()
-  const { hoveredSquare, isHistoryOpen } = useBoardStore()
-
-  const captureTargetsCount = selectedSquare
-    ? validMoves.filter((sq) => pieces.some((p) => p.square === sq && p.color !== turn)).length
-    : 0
+  const { statusMessage, isCheck, isCheckmate, moveHistory } = useGameStore()
+  const { isHistoryOpen } = useBoardStore()
   const { gameMode } = useRoyalModeStore()
   const { activeModeId } = useNavigationStore()
   const { isOnlineMatch, myRole, activeMatch, isChatOpen, unreadChatCount } = useMultiplayerStore()
@@ -107,30 +103,6 @@ export const GameHeader: FC = () => {
 
         <div className={`status-pill ${isCheckmate ? 'danger' : isCheck ? 'warning' : ''}`}>
           <span>{statusMessage}</span>
-        </div>
-
-        {selectedSquare && (
-          <div className={`rc-capture-hint-pill ${captureTargetsCount > 0 ? 'can-capture' : 'no-capture'}`}>
-            <span>
-              {captureTargetsCount > 0
-                ? `${captureTargetsCount} Capture${captureTargetsCount > 1 ? 's' : ''} Available`
-                : validMoves.length > 0
-                  ? 'Move Only (No Captures)'
-                  : 'Blocked (No Moves)'}
-            </span>
-          </div>
-        )}
-
-        <div className="board-info-pill">
-          <span className="label">Square:</span>
-          <span className="value">{selectedSquare ? selectedSquare.toUpperCase() : '--'}</span>
-          {hoveredSquare && (
-            <>
-              <span className="separator">|</span>
-              <span className="label">Hover:</span>
-              <span className="value hover-val">{hoveredSquare.toUpperCase()}</span>
-            </>
-          )}
         </div>
 
         <button
